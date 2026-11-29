@@ -177,6 +177,7 @@ footer a{color:inherit}
    <div class="tabs" role="group" aria-label="Radarbron">
     <button data-r="rv" aria-pressed="true">Regenradar</button>
     <button data-r="br" aria-pressed="false">NL + 2 uur vooruit</button>
+    <button data-r="fr" aria-pressed="false">Frankrijk</button>
    </div>
    <div class="radar" id="radar">
     <img id="brimg" alt="Buienradar animatie Nederland met verwachting" hidden>
@@ -213,7 +214,7 @@ footer a{color:inherit}
 
  <footer>
   Verwachtingen: <a href="https://www.knmi.nl">KNMI</a> HARMONIE-AROME en <a href="https://meteofrance.com">Météo-France</a> AROME via <a href="https://open-meteo.com">Open-Meteo</a> (CC BY 4.0)<br>
-  Radar: <a href="https://www.buienradar.nl">Buienradar</a> · Regenradar <a href="https://www.noodweer.be/regenradar/">Noodweer Benelux</a> (VMM, KNMI, DWD) · Kaart © <a href="https://www.esri.com">Esri</a>, HERE, Garmin, © OpenStreetMap<br>
+  Radar: <a href="https://www.buienradar.nl">Buienradar</a> · <a href="https://www.meteo60.fr/radars-meteo-france">Météo-France via Météo60</a> · Regenradar <a href="https://www.noodweer.be/regenradar/">Noodweer Benelux</a> (VMM, KNMI, DWD) · Kaart © <a href="https://www.esri.com">Esri</a>, HERE, Garmin, © OpenStreetMap<br>
   <span id="upd"></span>
  </footer>
 </div>
@@ -445,34 +446,43 @@ new ResizeObserver(drawRain).observe($('rainsvg'));
 /* ---------- radar ---------- */
 let curR='rv',map=null,marker=null,frames=[],layers=[],idx=0,timer=null;
 const SRC={ br:'Radarbeeld KNMI met 2-uursverwachting, via Buienradar. Ververst elke 5 minuten.',
+ fr:'Radarbeelden van Météo-France via Météo60: afgelopen uur per 5 minuten. Alleen Frankrijk en de grensstreek.',
  rv:'Radarcomposiet van VMM, KNMI en DWD via Noodweer Benelux: afgelopen 2 uur per 5 minuten.'};
 function setRadar(r,refresh){curR=r;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));
- $('brimg').hidden=r!=='br';$('rv').hidden=r!=='rv';$('radarsrc').textContent=SRC[r];
+ $('brimg').hidden=r!=='br';$('rv').hidden=r!=='rv'&&r!=='fr';$('leg').hidden=r==='fr';$('radarsrc').textContent=SRC[r];
  if(r==='br')$('brimg').src='https://image.buienradar.nl/2.0/image/animation/RadarMapRainNL?height=512&width=500&renderBackground=True&renderBranding=False&renderText=True&t='+Math.floor(Date.now()/3e5);
- if(r==='rv'){if(!map&&window.L)initMap();else if(map){map.invalidateSize();map.setView([place.lat,place.lon],8);marker.setLatLng([place.lat,place.lon])}}}
+ if(r==='rv'||r==='fr'){const m=r;if(!window.L)return;const first=!map;if(first)initMap();map.invalidateSize();
+  if(first||m!==rmode){map.setView(m==='fr'&&!inFR()?[46.6,2.5]:[place.lat,place.lon],m==='fr'?(inFR()?7:5.5):8)}else map.setView([place.lat,place.lon],map.getZoom());marker.setLatLng([place.lat,place.lon]);
+  if(first||m!==rmode||refresh){rmode=m;loadFrames()}}}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setRadar(b.dataset.r));
 const LEG=[['#7687A5','(Zeer) licht'],['#25589E','Licht–matig'],['#2C651C','Matig–zwaar'],['#FF8A00','Zwaar'],['#DC0000','Zeer zwaar'],['#B42BD6','Extreem'],['#fff','Hagel']];
 const NWB=[[46.451438,0.0064858],[55.9692016,16.281201]];
 const nwUrl=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0'),Y=d.getUTCFullYear(),M=p(d.getUTCMonth()+1),D=p(d.getUTCDate());
  return `https://noodweer-be-storage.b-cdn.net/radar/${Y}${M}${D}/radarcomposite_${String(Y).slice(2)}${M}${D}${p(d.getUTCHours())}${p(d.getUTCMinutes())}.png?v=${Math.ceil(Date.now()/3e5)}`};
 const probe=u=>new Promise(r=>{const i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>r(true);i.onerror=()=>r(false);i.src=u});
-let overlay=null;
-function initMap(){map=L.map('map',{attributionControl:false,zoomSnap:.5,minZoom:5,maxZoom:12,maxBounds:[[44,-6],[58,18]]}).setView([place.lat,place.lon],8);
+let overlay=null,rmode='rv';
+const FRB=[[39.466594,-9.965],[54.184031,14.561753]];
+const inFR=()=>place.lat>41&&place.lat<51.2&&place.lon>-5.5&&place.lon<9.8&&!(place.lat>49.5&&place.lon>2.6);
+function initMap(){map=L.map('map',{attributionControl:false,zoomSnap:.5,minZoom:4.5,maxZoom:12,maxBounds:[[37,-12],[58,18]]}).setView([place.lat,place.lon],8);
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,maxNativeZoom:16}).addTo(map);
  map.createPane('labels');map.getPane('labels').style.zIndex=650;map.getPane('labels').style.pointerEvents='none';
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,maxNativeZoom:16,pane:'labels'}).addTo(map);
  marker=L.circleMarker([place.lat,place.lon],{radius:7,color:'#fff',weight:2,fillColor:'#ff8a3d',fillOpacity:1,pane:'labels'}).addTo(map);
  $('leg').innerHTML=LEG.map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('');
- loadRV();setInterval(loadRV,5*60e3)}
-async function loadRV(){
- // zoek het nieuwste beschikbare beeld (beelden komen met ~10-25 min vertraging)
- let t=Math.floor(Date.now()/3e5)*3e5,found=0;
- for(let k=0;k<12&&!found;k++,t-=3e5)if(await probe(nwUrl(t)))found=t;
- if(!found){$('rtime').textContent='Geen beeld';return}
- frames=Array.from({length:24},(_,i)=>({time:found-(23-i)*3e5,src:nwUrl(found-(23-i)*3e5)}));
- frames.forEach(f=>{const im=new Image();im.referrerPolicy='no-referrer';im.src=f.src});
- if(!overlay){overlay=L.imageOverlay('data:image/gif;base64,R0lGODlhAQABAAAAACw=',NWB,{opacity:.85,interactive:false}).addTo(map);overlay.getElement().referrerPolicy='no-referrer'}
- $('slide').max=23;show(23);if(!timer)play()}
+ setInterval(loadFrames,5*60e3)}
+async function loadFrames(){const m=rmode;let fr,bounds,op;
+ if(m==='fr'){const base=Math.floor((Date.now()-210e3)/3e5)*3e5,v=Math.floor(Date.now()/6e4);
+  fr=Array.from({length:13},(_,i)=>({time:base-(12-i)*3e5,src:`https://www.meteo60.fr/radars/carte-mf-${i+1}.png?v=${v}`}));bounds=FRB;op=.75}
+ else{ // zoek het nieuwste beschikbare beeld (beelden komen met ~10-25 min vertraging)
+  let t=Math.floor(Date.now()/3e5)*3e5,found=0;
+  for(let k=0;k<12&&!found;k++,t-=3e5)if(await probe(nwUrl(t)))found=t;
+  if(!found){$('rtime').textContent='Geen beeld';return}
+  fr=Array.from({length:24},(_,i)=>({time:found-(23-i)*3e5,src:nwUrl(found-(23-i)*3e5)}));bounds=NWB;op=.85}
+ if(m!==rmode)return;
+ fr.forEach(f=>{const im=new Image();im.referrerPolicy='no-referrer';im.src=f.src});
+ if(!overlay){overlay=L.imageOverlay('data:image/gif;base64,R0lGODlhAQABAAAAACw=',bounds,{opacity:op,interactive:false}).addTo(map);overlay.getElement().referrerPolicy='no-referrer'}
+ overlay.setBounds(L.latLngBounds(bounds));overlay.setOpacity(op);
+ frames=fr;$('slide').max=fr.length-1;show(fr.length-1);if(!timer)play()}
 function show(i){if(!frames.length)return;idx=i;overlay.setUrl(frames[i].src);$('slide').value=i;
  $('rtime').textContent=new Date(frames[i].time).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}
 function play(){const tick=()=>{show(idx>=frames.length-1?0:idx+1);timer=setTimeout(tick,idx>=frames.length-1?1500:400)};timer=setTimeout(tick,400);$('play').textContent='❚❚'}
