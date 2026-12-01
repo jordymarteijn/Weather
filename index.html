@@ -104,11 +104,12 @@ h2 svg{width:15px;height:15px}
 .verdict{display:flex;gap:12px;align-items:center;margin-top:12px;padding:12px 14px;border-radius:16px;background:rgba(255,255,255,.08);font-size:14px}
 .ring{width:46px;height:46px;flex:none}
 /* days */
-.day{display:grid;grid-template-columns:5.4em 40px 2.6em minmax(0,1fr) 2.6em 4.2em;gap:10px;align-items:center;padding:9px 0;border-top:1px solid rgba(255,255,255,.12);font-variant-numeric:tabular-nums}
+.day{width:100%;font:inherit;color:inherit;text-align:left;background:none;border:0;border-radius:0;min-height:0;backdrop-filter:none;-webkit-backdrop-filter:none;cursor:pointer;display:grid;grid-template-columns:5.4em 40px 2.6em minmax(0,1fr) 2.6em 4.2em;gap:10px;align-items:center;padding:9px 0;border-top:1px solid rgba(255,255,255,.12);font-variant-numeric:tabular-nums}
 .day:first-of-type{border-top:0}
 .day svg{width:36px;height:36px}
 .day .lo{color:var(--mute);text-align:right}
-.track{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.14)}
+.track{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.08)}
+.track i{z-index:1;box-shadow:0 0 0 1.5px rgba(10,15,30,.45)}
 .track i{position:absolute;top:0;bottom:0;border-radius:3px}
 .day .p{text-align:right;color:var(--rain);font-size:13px;white-space:nowrap}
 @media(max-width:519px){.day{grid-template-columns:4.2em 30px 2em minmax(0,1fr) 2em 3em;gap:7px}.day svg{width:30px;height:30px}.day .p small{display:none}}
@@ -122,7 +123,8 @@ h2 svg{width:15px;height:15px}
 .setp input{width:100%;font:inherit;font-size:16px;color:#fff;background:rgba(255,255,255,.1);border:1px solid var(--edge);border-radius:12px;padding:10px 12px}
 button.primary{background:#fff;color:#0b1026;border-color:#fff}
 .linkbtn{background:none;border:0;min-height:0;min-width:0;padding:0;text-decoration:underline;color:inherit;font-size:inherit;backdrop-filter:none}
-.track s{position:absolute;top:1px;bottom:1px;border-radius:3px;background:rgba(255,255,255,.22);text-decoration:none}
+.track s{position:absolute;top:-5px;bottom:-5px;border-radius:8px;border:1px solid rgba(255,255,255,.55);background:repeating-linear-gradient(-45deg,rgba(255,255,255,.30) 0 3px,rgba(255,255,255,.08) 3px 6px);text-decoration:none}
+.track b{z-index:2}
 .track b{position:absolute;top:-3px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid rgba(0,0,0,.35)}
 .day .p{display:flex;flex-direction:column;align-items:flex-end;line-height:1.2}.rc{color:var(--rain);font-weight:700;font-size:14px}.day .p small{color:var(--mute);font-size:11px}
 .vt{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
@@ -134,6 +136,10 @@ button.primary{background:#fff;color:#0b1026;border-color:#fff}
 .best{font-size:11px;font-weight:700;color:#0b1026;background:#7ff0c8;border-radius:99px;padding:1px 7px;margin-left:4px;text-shadow:none}
 .vnote{font-size:14px;color:var(--mute);margin:12px 0 0}.vnote b{color:#fff}
 .scroll{overflow-x:auto}
+.day:hover{background:rgba(255,255,255,.05)}
+.day[aria-expanded=true]{background:rgba(255,255,255,.07)}
+.dd{padding:4px 12px 12px;font-size:14px;background:rgba(255,255,255,.07);border-radius:0 0 12px 12px;margin-bottom:4px}
+.dd p{margin:6px 0}.dd-v{color:#7ff0c8}.dd-n{color:var(--mute);font-size:12px}
 footer{color:var(--mute);font-size:12px;margin-top:22px;text-align:center;line-height:1.7}
 footer a{color:inherit}
 .err{margin:12px auto 0;max-width:520px;padding:10px 14px;border-radius:14px;background:rgba(193,18,31,.55);font-size:14px}
@@ -404,11 +410,24 @@ function ensembleDays(e){
   const mx=tk.map(k=>Math.max(...idx.map(i=>h[k][i]).filter(v=>v!=null))).filter(isFinite);
   const mn=tk.map(k=>Math.min(...idx.map(i=>h[k][i]).filter(v=>v!=null))).filter(isFinite);
   const ps=pk.map(k=>idx.reduce((s,i)=>s+(h[k][i]||0),0));
-  out[d]={max:pct(mx,.5),min:pct(mn,.5),max90:pct(mx,.9),min10:pct(mn,.1),rain:ps.length?Math.round(ps.filter(p=>p>=.5).length/ps.length*100):null,p50:pct(ps,.5),p90:pct(ps,.9),n:tk.length};
+  out[d]={max:pct(mx,.5),min:pct(mn,.5),max90:pct(mx,.9),max10:pct(mx,.1),min10:pct(mn,.1),min90:pct(mn,.9),rain:ps.length?Math.round(ps.filter(p=>p>=.5).length/ps.length*100):null,p50:pct(ps,.5),p90:pct(ps,.9),n:tk.length};
  }
  return out;
 }
 
+function dayDetail(r,i){const R=x=>Math.round(x),N=r.n||51;let h='';
+ if(r.lo10!=null&&r.mn90!=null&&r.mx10!=null&&r.hi90!=null){
+  const sure=(r.hi90-r.mx10)+(r.mn90-r.lo10);
+  h+=`<p><b>Minimum ${R(r.min)}°</b>, maar 80% van de berekeningen geeft <b>${R(r.lo10)}° tot ${R(r.mn90)}°</b>.</p>`;
+  h+=`<p><b>Maximum ${R(r.max)}°</b>, maar 80% van de berekeningen geeft <b>${R(r.mx10)}° tot ${R(r.hi90)}°</b>.</p>`;
+  h+=`<p class="dd-v">${sure<=3?'De berekeningen zijn het goed eens: op deze temperaturen kun je rekenen.':sure<=7?'Redelijke zekerheid: een paar graden verschil is mogelijk.':'Weinig zekerheid: de temperatuur kan nog flink anders uitvallen.'}</p>`;
+  if(!r.useE)h+=`<p class="dd-n">De getallen ${R(r.min)}° en ${R(r.max)}° komen van HARMONIE; de bandbreedte van het ensemble.</p>`}
+ if(r.rain!=null){const k=Math.round(r.rain/100*N);
+  h+=`<p><b>Regenkans ${r.rain}%</b>: in ${k} van de ${N} berekeningen valt minstens 0,5 mm.${r.mm90>=1?` Meestal ${r.mm<1?'minder dan 1':R(r.mm)} mm, in het natste geval tot ${R(r.mm90)} mm.`:''}</p>`;
+  h+=`<p class="dd-v">${r.rain<30?'Waarschijnlijk droog.':r.rain<60?'Twijfelgeval: kijk later nog eens.':'Houd rekening met regen.'}</p>`}
+ return h||'<p>Geen extra gegevens voor deze dag.</p>'}
+$('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;const d=b.nextElementSibling,open=b.getAttribute('aria-expanded')==='true';
+ b.setAttribute('aria-expanded',!open);d.hidden=open});
 function renderMain(d,obs,ensDays,v){
  const c=d.current,dd=d.daily,now=Date.now();
  const rise=new Date(dd.sunrise[0]).getTime(),set=new Date(dd.sunset[0]).getTime();
@@ -449,8 +468,8 @@ function renderMain(d,obs,ensDays,v){
  // 10 dagen: dag 1-2 HARMONIE, daarna ensemble-mediaan; band = 10-90% van ensemble
  const rows=dd.time.map((t,i)=>{const e=ensDays?.[t];const useE=e&&i>=2;
   return {t,code:dd.weather_code[i],min:useE?e.min:dd.temperature_2m_min[i],max:useE?e.max:dd.temperature_2m_max[i],
-   lo10:e?.min10,hi90:e?.max90,rain:e?.rain,mm:useE?e.p50:dd.precipitation_sum[i],mm90:e?.p90}});
- if(v)rows.forEach(r=>{r.min-=v.bMin;r.max-=v.bMax;if(r.lo10!=null)r.lo10-=v.bMin;if(r.hi90!=null)r.hi90-=v.bMax});
+   lo10:e?.min10,hi90:e?.max90,mn90:e?.min90,mx10:e?.max10,eMin:e?.min,eMax:e?.max,useE,n:e?.n,rain:e?.rain,mm:useE?e.p50:dd.precipitation_sum[i],mm90:e?.p90}});
+ if(v)rows.forEach(r=>{r.min-=v.bMin;r.max-=v.bMax;for(const k of ['lo10','mn90','eMin'])if(r[k]!=null)r[k]-=v.bMin;for(const k of ['hi90','mx10','eMax'])if(r[k]!=null)r[k]-=v.bMax});
  logForecast(v?.code,rows[1]);
  if(rows[0]){rows[0].min=Math.min(rows[0].min,T0);rows[0].max=Math.max(rows[0].max,T0)}
  const all=rows.flatMap(r=>[r.min,r.max,r.lo10,r.hi90]).filter(v=>v!=null),lo=Math.min(...all),hi=Math.max(...all),sp=hi-lo||1;
@@ -462,8 +481,8 @@ function renderMain(d,obs,ensDays,v){
   const cur=i===0?`<b style="left:calc(${P(T0)}% - 6px)"></b>`:'';
   const rc=r.rain==null?'':`<span class="rc" style="opacity:${.45+r.rain/180}">${r.rain}%</span>`;
   const mm=r.mm>=.1?`${r.mm<1?'<1':Math.round(r.mm)}${r.mm90>=2&&r.mm90>(r.mm||0)*1.8?'–'+Math.round(r.mm90):''} mm`:'';
-  return `<div class="day"><span>${day}</span>${icon(r.code)}<span class="lo">${Math.round(r.min)}°</span><div class="track">${whisk}<i style="left:${P(r.min)}%;right:${100-P(r.max)}%;background:${g}"></i>${cur}</div><span>${Math.round(r.max)}°</span><span class="p">${rc}<small>${mm}</small></span></div>`}).join('');
- $('dayssub').textContent=ensDays?`Dag 1–2 HARMONIE, daarna het midden van ${Object.values(ensDays)[0]?.n||51} ECMWF-ensembleberekeningen. Lichte band: 80% van de uitkomsten. Percentage: kans op minstens 0,5 mm neerslag.`:'Dag 1–2½ HARMONIE, daarna ECMWF IFS';
+  return `<button class="day" type="button" aria-expanded="false" data-i="${i}"><span>${day}</span>${icon(r.code)}<span class="lo">${Math.round(r.min)}°</span><div class="track">${whisk}<i style="left:${P(r.min)}%;right:${100-P(r.max)}%;background:${g}"></i>${cur}</div><span>${Math.round(r.max)}°</span><span class="p">${rc}<small>${mm}</small></span></button><div class="dd" hidden>${dayDetail(r,i)}</div>`}).join('');
+ $('dayssub').textContent=ensDays?`Dag 1–2 HARMONIE, daarna het midden van ${Object.values(ensDays)[0]?.n||51} ECMWF-ensembleberekeningen. Gestreepte band: waar 80% van de berekeningen uitkomt. Percentage: kans op minstens 0,5 mm neerslag. Tik op een dag voor uitleg.`:'Dag 1–2½ HARMONIE, daarna ECMWF IFS';
 }
 
 /* ---------- 24h + vergelijking ---------- */
