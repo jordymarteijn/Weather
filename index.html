@@ -331,35 +331,59 @@ let G=null;
 (function initGL(){try{
  const gl=gv.getContext('webgl',{alpha:false,antialias:false,premultipliedAlpha:false});if(!gl)return;
  const vs='attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}';
- const fs=`precision mediump float;
+ const fs=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
 uniform vec2 R;uniform float T,cov,dark,night,flash,fog,wind,sunVis;uniform vec3 top,bot;uniform vec2 sun;
-float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
-float fbm(vec2 p){float v=0.,a=.5;mat2 m=mat2(1.6,1.2,-1.2,1.6);for(int i=0;i<5;i++){v+=a*n(p);p=m*p;a*=.5;}return v;}
-vec4 layer(vec2 p,float sc,float sp,float o){vec2 q=p*sc+vec2(T*sp,o);q+=.55*vec2(fbm(q*.6+T*.015),fbm(q*.6+o+4.));
- float d=fbm(q);float th=1.-cov;float a=smoothstep(th-.12,th+.32,d);
- float d2=fbm(q+vec2(-.12,.16));float sh=clamp((d-d2)*4.,-1.,1.);return vec4(a,sh,d,0.);}
-void main(){vec2 uv=gl_FragCoord.xy/R;vec2 p=uv*vec2(R.x/R.y,1.);
+const mat2 M=mat2(1.6,1.2,-1.2,1.6);
+float fbm(vec2 p){float v=0.,a=.5;for(int i=0;i<6;i++){v+=a*n(p);p=M*p;a*=.5;}return v;}
+float fbm4(vec2 p){float v=0.,a=.5;for(int i=0;i<4;i++){v+=a*n(p);p=M*p;a*=.5;}return v*1.07;}
+float fbm3(vec2 p){float v=0.,a=.5;for(int i=0;i<3;i++){v+=a*n(p);p=M*p;a*=.5;}return v*1.14;}
+vec3 cloud(vec2 p,float sc,float spd,float o,float th,vec2 ld){
+ vec2 q=p*sc+vec2(T*spd+o,o*.7);
+ q+=.7*vec2(fbm3(q*.45+vec2(0.,T*.012)),fbm3(q*.45+vec2(5.2,1.3-T*.01)))-.35;
+ float d=fbm(q);
+ float a=smoothstep(th,th+.13,d);
+ if(a<.002)return vec3(0.,1.,0.);
+ float o1=smoothstep(th-.02,th+.3,fbm4(q+ld*.09)),o2=smoothstep(th-.02,th+.3,fbm4(q+ld*.22));
+ float lit=clamp(1.-(o1*.55+o2*.45)*.95,0.,1.);
+ float thick=smoothstep(th+.08,th+.42,d);
+ return vec3(a,lit,thick);}
+void main(){vec2 uv=gl_FragCoord.xy/R;float asp=R.x/R.y;vec2 p=uv*vec2(asp,1.);
  vec3 col=mix(bot,top,pow(uv.y,.8));
- vec2 sp=sun*vec2(R.x/R.y,1.);float sd=length(p-sp);
- vec3 sc=night>.5?vec3(.55,.62,.8):vec3(1.,.86,.55);
- col+=sunVis*sc*(.55*exp(-sd*7.)+.22*exp(-sd*2.2));
- if(night>.5){float s=step(.9965,h(floor(p*R.y*.5)));col+=s*(.5+.5*sin(T*2.+h(floor(p*R.y*.5))*40.))*(1.-cov)*.9;}
- float w=.004+wind*.0004;
- vec4 A=layer(p,1.1,w*.6,0.);vec4 B=layer(p,2.3,w,7.3);
- vec3 lit=night>.5?vec3(.46,.49,.57):vec3(.90,.91,.94);vec3 shd=night>.5?vec3(.13,.14,.18):vec3(.27,.30,.35);
- vec3 base=mix(lit,shd,dark*(night>.5?.65:1.));vec3 under=mix(base*.62,base*.35,dark);
- vec3 cA=mix(under,base,clamp(.55+.45*A.y+.25*uv.y,0.,1.));vec3 cB=mix(under,base*1.04,clamp(.5+.5*B.y+.2*uv.y,0.,1.));
- float fade=mix(.72,1.,uv.y);
- col=mix(col,cA,A.x*.9*fade);col=mix(col,cB,B.x*.85*fade);
- float dens=max(A.x,B.x);
- float tex=smoothstep(.25,.85,mix(A.z,B.z,.5));col*=mix(1.,.78+.38*tex,smoothstep(.6,1.,cov)*dens);
- col+=flash*vec3(.75,.8,1.)*(.25+.9*dens);
- col+=sunVis*(1.-dark)*sc*.18*exp(-sd*3.)*dens;
- float f=fog*smoothstep(.75,0.,uv.y)*(.65+.35*fbm(p*2.5+vec2(T*.02,0.)));
+ vec2 sp=sun*vec2(asp,1.);float sd=length(p-sp);
+ vec3 sc=night>.5?vec3(.55,.62,.8):vec3(1.,.88,.6);
+ col+=sunVis*sc*(.6*exp(-sd*8.)+.22*exp(-sd*2.2));
+ if(night>.5){vec2 g=floor(p*R.y*.5);float s=step(.996,h(g));col+=s*(.55+.45*sin(T*2.+h(g+3.)*40.))*(1.-cov)*.9;}
+ float w=.006+wind*.0005;
+ float th0=mix(.72,.30,cov);
+ float day=1.-night;
+ vec3 litC=mix(vec3(.43,.46,.55),vec3(1.,.99,.98),day)*mix(1.,mix(.46,.62,night),dark);
+ vec3 shdC=mix(mix(vec3(.12,.13,.17),vec3(.60,.65,.73),day),mix(vec3(.07,.08,.10),vec3(.25,.28,.33),day),dark);
+ shdC=mix(shdC,top,.18);
+ float cover=0.;
+ for(int i=0;i<3;i++){float fi=float(i);
+  float sc2=mix(4.2,1.7,fi*.5),spd=w*mix(.5,1.6,fi*.5),al=mix(.75,1.,fi*.5);
+  float th=th0+mix(.03,0.,fi*.5)+(fi>1.5?(uv.y-.35)*.12:0.);
+  vec2 lp=p*vec2(1.,mix(1.,1.35,fi*.5));
+  vec2 ld=normalize(mix(vec2(0.,1.),sp-p+vec2(0.,.001),sunVis*day))*(1.+fi*.3);
+  vec3 c=cloud(lp,sc2,spd,fi*17.3,th,ld);
+  if(c.x>0.){
+   vec3 cc=mix(shdC,litC,c.y);
+   cc=mix(cc,shdC*.85,c.z*.35*(1.-c.y));
+   cc+=sc*sunVis*day*(1.-dark)*.55*exp(-sd*3.5)*(1.-c.z)*c.y;
+   cc*=mix(.9,1.03,uv.y);
+   col=mix(col,cc,c.x*al);cover=max(cover,c.x*al);}
+ }
+ col+=flash*vec3(.75,.8,1.)*(.25+.9*cover);
+ float f=fog*smoothstep(.8,0.,uv.y)*(.65+.35*fbm3(p*2.5+vec2(T*.02,0.)));
  col=mix(col,mix(top,vec3(.64,.66,.69),night>.5?.25:.6),f);
- col=min(col,vec3(.8));
- col+=(h(gl_FragCoord.xy+T)-.5)*.012;
+ col=min(col,vec3(.94));
+ col+=(h(gl_FragCoord.xy+fract(T)*100.)-.5)*.012;
  gl_FragColor=vec4(col,1.);}`;
  const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))throw gl.getShaderInfoLog(o);return o};
  const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);
@@ -392,7 +416,7 @@ function setSky(code,day,golden,wind,cloud,sunPos){
 }
 function resize(){const d=Math.min(devicePixelRatio||1,2),W=innerWidth,H=innerHeight;
  cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);glass.width=W*d;glass.height=H*d;gx.setTransform(d,0,0,d,0,0);
- const q=W<700?.5:.42;gv.width=Math.round(W*q);gv.height=Math.round(H*q);seed()}
+ const q=W<700?.56:.42;gv.width=Math.round(W*q);gv.height=Math.round(H*q);seed()}
 function seed(){const W=innerWidth,H=innerHeight,R=Math.random,area=Math.min(1.4,W*H/(390*844));
  fx.layers=[];fx.drops=[];
  if(fx.rain){[[.45,.35,9,.18,.7],[.75,.6,15,.3,1],[1.25,1,24,.45,1.4]].forEach(([z,sp,len,al,wd],li)=>{
@@ -411,7 +435,7 @@ let nextFlash=performance.now()+3500,lastT=0;
 function frame(t){const W=innerWidth,H=innerHeight,dt=Math.min(50,t-(lastT||t))/16.7;lastT=t;
  fx.flash*=.86;if(fx.flash<.01)fx.flash=0;
  if(fx.k==='thunder'&&t>nextFlash){strike(W,H);nextFlash=t+4500+Math.random()*9000}
- drawGL(t);
+ if(!(fx.fr=(fx.fr|0)+1&1)||fx.flash>0)drawGL(t);
  cx.clearRect(0,0,W,H);const slant=fx.wind/60*.45+.06;
  for(const L of fx.layers){
   if(L.type==='rain'){cx.strokeStyle=`rgba(210,228,255,${L.al})`;cx.lineWidth=L.wd;cx.lineCap='round';cx.beginPath();
@@ -583,7 +607,7 @@ function renderMain(d,obs,ensDays,v){
 }
 
 /* ---------- 24h + vergelijking ---------- */
-let cmpData=null;
+let cmpData=null,rainRisk=null;
 function renderCmp(d,obs,v){
  const h=d.hourly,S=MODELS.map(([k])=>({t:h['temperature_2m_'+k]||[],p:h['precipitation_'+k]||[],w:h['weather_code_'+k]||[]}));S.forEach(m=>{m.c=d.current?.['temperature_2m_'+MODELS[S.indexOf(m)][0]]??m.t[0]??null});
  const day=h['is_day_'+NL]||h['is_day_'+FR]||h['is_day_'+D2]||[];
@@ -619,6 +643,7 @@ function renderCmp(d,obs,v){
  const C=2*Math.PI*19;
  $('verdict').innerHTML=md==null?'':`<svg class="ring" viewBox="0 0 46 46"><circle cx="23" cy="23" r="19" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="4"/><circle cx="23" cy="23" r="19" fill="none" stroke="${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${C*score/100} ${C}" transform="rotate(-90 23 23)"/><text x="23" y="27" text-anchor="middle" font-size="12" fill="#fff" font-family="Sora">${score}</text></svg>
   <div><b>${lbl}</b><br><span style="color:var(--mute)">Komende 24 uur liggen de modellen gemiddeld ${r1(md)}° uit elkaar. Neerslag: ${MODELS.map(([,nm],i)=>`${nm} ${r1(sums[i])} mm`).join(', ')}.</span></div>`;
+ const r3=S.map(s=>Math.max(0,...s.p.slice(0,4).map(v=>v||0)));rainRisk={n:r3.filter(v=>v>=.1).length,mx:Math.max(...r3),tot:S.length};
  cmpData={t:h.time,S};drawCmp();
 }
 function smooth(p){if(p.length<2)return'';let d=`M${p[0][0]} ${p[0][1]}`;
@@ -737,7 +762,10 @@ async function loadRain(){let pts=null,src='';
  rainPts=pts;$('rainsrc').textContent=src;
  $('rainaxis').innerHTML=[0,Math.floor(pts.length/2),pts.length-1].map(i=>`<span>${esc(pts[i].t)}</span>`).join('');
  const wet=p=>p.mm>=.1,first=pts.findIndex(wet);let s;
- if(first===-1)s='Droog de komende 2 uur';
+ if(first===-1){const rk=rainRisk;
+  if(rk&&rk.n>0){s=rk.mx<1?'Droog, kleine kans op lichte regen':'Droog, later kans op een bui';
+   const c=$('cond');if(c&&!/regen|bui|motregen|kans/i.test(c.textContent))c.textContent+=rk.mx<1?' · kleine kans op lichte regen':' · kans op een bui'}
+  else s='Droog de komende 2 uur'}
  else if(first===0){const e=pts.findIndex(p=>!wet(p));s=e===-1?'Het blijft voorlopig nat':`Droog vanaf ${pts[e].t}`}
  else s=`Neerslag verwacht om ${pts[first].t}`;
  $('rainsum').textContent=s;drawRain()}
