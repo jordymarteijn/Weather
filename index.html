@@ -430,11 +430,12 @@ function seed(){const W=innerWidth,H=innerHeight,R=Math.random,area=Math.min(1.4
   const n=Math.round((li===2?28:li===1?80:120)*fx.snow*area);
   fx.layers.push({type:'snow',z,al,p:Array.from({length:n},()=>({x:R()*W,y:R()*H,r:r*(.6+R()*.8),v:sp*(.7+R()*.6),ph:R()*6}))})})}
 }
-function newDrop(W,H,init){const R=Math.random;return{x:R()*W,y:R()*H,r:1.4+R()*R()*5,born:performance.now()-(init?R()*8000:0),life:5000+R()*9000,slide:R()<.25,vy:0,trail:[]}}
+function newDrop(W,H,init){const R=Math.random;return{x:R()*W,y:R()*H,r:1.4+R()*R()*5,born:CLK-(init?R()*8000:0),life:5000+R()*9000,slide:R()<.25,vy:0,trail:[]}}
 
 /* tekenen */
-let nextFlash=performance.now()+3500,lastT=0;
-function frame(t){const W=innerWidth,H=innerHeight,dt=Math.min(50,t-(lastT||t))/16.7;lastT=t;
+// animatieklok die stilstaat als de app op de achtergrond staat: na terugkeren gaan de wolken verder waar ze waren
+let CLK=0,nextFlash=3500,lastT=0;try{CLK=+localStorage.getItem('weer-clk')||0}catch(e){}nextFlash+=CLK;
+function frame(t0){const W=innerWidth,H=innerHeight,ms=Math.min(50,t0-(lastT||t0)),dt=ms/16.7;lastT=t0;CLK+=ms;const t=CLK;
  fx.flash*=.86;if(fx.flash<.01)fx.flash=0;
  if(fx.tg){const k=Math.min(1,.03*dt),L=(a,b)=>a+(b-a)*k;for(const n of ['cov','dark','sunVis','fog'])fx[n]=L(fx[n],fx.tg[n]);for(const n of ['top','bot','sun'])fx[n]=fx[n].map((v,i)=>L(v,fx.tg[n][i]))}
  if(fx.k==='thunder'&&t>nextFlash){strike(W,H);nextFlash=t+4500+Math.random()*9000}
@@ -456,7 +457,7 @@ function strike(W,H){fx.flash=1.4;setTimeout(()=>fx.flash=Math.max(fx.flash,.9),
  const segs=[],R=Math.random;const grow=(x,y,ang,len,w,depth)=>{const pts=[[x,y]];let cx0=x,cy0=y;const steps=10+R()*10|0;
   for(let i=0;i<steps;i++){ang+=(R()-.5)*.9;cx0+=Math.sin(ang)*len/steps;cy0+=Math.cos(ang)*len/steps;pts.push([cx0,cy0]);
    if(depth<2&&R()<.12)grow(cx0,cy0,ang+(R()<.5?-.7:.7),len*.45,w*.5,depth+1)}segs.push({pts,w})};
- grow(W*(.15+R()*.7),H*.02,(R()-.5)*.4,H*(.35+R()*.25),2.4,0);fx.bolt={segs,until:performance.now()+220};
+ grow(W*(.15+R()*.7),H*.02,(R()-.5)*.4,H*(.35+R()*.25),2.4,0);fx.bolt={segs,until:CLK+220};
  const f=$('flash');f.style.opacity=.18;setTimeout(()=>f.style.opacity=0,90)}
 function drawGlass(t,W,H){gx.clearRect(0,0,W,H);if(!fx.drops.length)return;
  for(let i=0;i<fx.drops.length;i++){let d=fx.drops[i];const age=t-d.born;
@@ -470,7 +471,10 @@ function drawGlass(t,W,H){gx.clearRect(0,0,W,H);if(!fx.drops.length)return;
 try{const s=JSON.parse(localStorage.getItem('weer-sky'));if(s){s[5]=null;setSky(...s)}}catch(e){}
 addEventListener('resize',()=>{resize();drawCmp();drawRain()});
 if(!reduce)raf=requestAnimationFrame(frame);else setTimeout(()=>{drawGL(0)},50);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else{if(!reduce)raf=requestAnimationFrame(frame);load()}});
+const wake=()=>{cancelAnimationFrame(raf);lastT=0;fx.fr=1;drawGL(CLK);if(!reduce)raf=requestAnimationFrame(frame)};
+document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);try{localStorage.setItem('weer-clk',Math.round(CLK))}catch(e){}}else{wake();load()}});
+addEventListener('pagehide',()=>{try{localStorage.setItem('weer-clk',Math.round(CLK))}catch(e){}});
+addEventListener('pageshow',e=>{if(e.persisted){wake();load()}});
 
 /* ---------- load ---------- */
 const D2='icon_d2',MODELS=[[NL,'HARMONIE','var(--harm)'],[FR,'AROME','var(--arome)'],[D2,'ICON-D2','var(--icon)']];
