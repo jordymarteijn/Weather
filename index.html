@@ -148,6 +148,13 @@ footer a{color:inherit}
 .fade{animation:fade .8s ease both}
 @keyframes fade{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.fade{animation:none}body{transition:none}}
+.alert{display:flex;align-items:center;gap:12px;max-width:620px;margin:14px auto 0;padding:12px 16px;border-radius:18px;text-align:left;font-size:14px;line-height:1.35;background:linear-gradient(135deg,rgba(70,140,255,.62),rgba(40,80,200,.5));border:1px solid rgba(170,205,255,.5);box-shadow:0 8px 30px rgba(0,0,0,.25);text-shadow:none;animation:fade .6s ease both;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.alert.storm{background:linear-gradient(135deg,rgba(255,176,40,.66),rgba(210,80,20,.55));border-color:rgba(255,215,130,.55)}
+.alert.calm{background:rgba(40,70,130,.45)}
+.alert svg{width:30px;height:30px;flex:none}.alert b{display:block;font-size:16px}.alert small{color:rgba(255,255,255,.85)}
+.alert .pulse{animation:pulse 1.6s ease-in-out infinite;transform-origin:center}
+@keyframes pulse{50%{transform:scale(1.14);opacity:.75}}
+.leg .lt i{background:radial-gradient(circle,#fffbe0 0 30%,#ffd23f 45%,rgba(255,140,40,0) 75%)!important;height:12px;width:18px}
 </style>
 </head>
 <body>
@@ -166,6 +173,7 @@ footer a{color:inherit}
   <div class="meas" id="meas">&nbsp;</div>
   <div class="hilo" id="hilo">&nbsp;</div>
   <div class="chips" id="chips"></div>
+  <div id="alerts"><div id="alrain"></div><div id="alstorm"></div></div>
   <div id="warn" class="warn"></div>
   <div id="err"></div>
  </section>
@@ -266,7 +274,7 @@ footer a{color:inherit}
  </div>
  <footer>
   Verwachtingen: <a href="https://www.knmi.nl">KNMI</a> HARMONIE-AROME, <a href="https://meteofrance.com">Météo-France</a> AROME, <a href="https://www.dwd.de">DWD</a> ICON-D2 en <a href="https://www.ecmwf.int">ECMWF</a>-ensemble via <a href="https://open-meteo.com">Open-Meteo</a> (CC BY 4.0)<br>
-  Metingen en weerbericht: <a href="https://www.buienradar.nl">Buienradar</a> (KNMI-stations) · Dagwaarden: <a href="https://www.knmi.nl">KNMI</a> · Waarschuwingen: KNMI via <a href="https://weerlive.nl">Weerlive</a><br>Radar: <a href="https://www.buienradar.nl">Buienradar</a> · <a href="https://www.meteo60.fr/radars-meteo-france">Météo-France via Météo60</a> · Regenradar <a href="https://www.noodweer.be/regenradar/">Noodweer Benelux</a> (VMM, KNMI, DWD) · Kaart © <a href="https://www.esri.com">Esri</a>, HERE, Garmin, © OpenStreetMap<br>
+  Metingen en weerbericht: <a href="https://www.buienradar.nl">Buienradar</a> (KNMI-stations) · Dagwaarden: <a href="https://www.knmi.nl">KNMI</a> · Waarschuwingen: KNMI via <a href="https://weerlive.nl">Weerlive</a><br>Radar: <a href="https://www.buienradar.nl">Buienradar</a> · <a href="https://www.meteo60.fr/radars-meteo-france">Météo-France via Météo60</a> · Regenradar <a href="https://www.noodweer.be/regenradar/">Noodweer Benelux</a> (VMM, KNMI, DWD) · Bliksem: © <a href="https://www.eumetsat.int">EUMETSAT</a> (MTG Lightning Imager) · Kaart © <a href="https://www.esri.com">Esri</a>, HERE, Garmin, © OpenStreetMap<br>
   <span id="upd"></span> · <button id="openset" class="linkbtn">Instellingen</button>
  </footer>
 </div>
@@ -438,7 +446,7 @@ let CLK=0,nextFlash=3500,lastT=0;try{CLK=+localStorage.getItem('weer-clk')||0}ca
 function frame(t0){const W=innerWidth,H=innerHeight,ms=Math.min(50,t0-(lastT||t0)),dt=ms/16.7;lastT=t0;CLK+=ms;const t=CLK;
  fx.flash*=.86;if(fx.flash<.01)fx.flash=0;
  if(fx.tg){const k=Math.min(1,.03*dt),L=(a,b)=>a+(b-a)*k;for(const n of ['cov','dark','sunVis','fog'])fx[n]=L(fx[n],fx.tg[n]);for(const n of ['top','bot','sun'])fx[n]=fx[n].map((v,i)=>L(v,fx.tg[n][i]))}
- if(fx.k==='thunder'&&t>nextFlash){strike(W,H);nextFlash=t+4500+Math.random()*9000}
+ if((fx.k==='thunder'||fx.near)&&t>nextFlash){strike(W,H);nextFlash=t+4500+Math.random()*9000}
  if(!(fx.fr=(fx.fr|0)+1&1)||fx.flash>0)drawGL(t);
  cx.clearRect(0,0,W,H);const slant=fx.wind/60*.45+.06;
  for(const L of fx.layers){
@@ -505,7 +513,7 @@ async function load(){
  renderVerif(v);
  renderWarn(warn.status==='fulfilled'?warn.value:null);
  renderReport(feed.status==='fulfilled'?feed.value:null);
- loadRain();setRadar(curR,false);
+ loadRain();setRadar(curR,false);loadLightning();
  $('upd').textContent='Bijgewerkt '+new Date().toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
 }
 
@@ -767,7 +775,7 @@ async function loadRain(){let pts=null,src='';
  }catch(e){try{const d=await j(`${OM}?latitude=${place.lat}&longitude=${place.lon}&${TZ}&models=meteofrance_arome_france_hd&minutely_15=precipitation&forecast_minutely_15=9`);
    pts=d.minutely_15.time.map((t,i)=>({t:hm(t),mm:(d.minutely_15.precipitation[i]||0)*4}));src='Bron: AROME-HD 1,3 km, per 15 minuten';
   }catch(e2){$('rainsum').textContent='Niet beschikbaar';return}}
- rainPts=pts;$('rainsrc').textContent=src;
+ rainPts=pts;$('rainsrc').textContent=src;rainAlert(pts);
  $('rainaxis').innerHTML=[0,Math.floor(pts.length/2),pts.length-1].map(i=>`<span>${esc(pts[i].t)}</span>`).join('');
  const wet=p=>p.mm>=.1,first=pts.findIndex(wet);let s;
  if(first===-1){const rk=rainRisk;
@@ -793,12 +801,12 @@ const SRC={ br:'Radar van het afgelopen kwartier plus 2 uur verwachting per 5 mi
  fr:'Radarbeelden van Météo-France via Météo60: afgelopen uur per 5 minuten. Alleen Frankrijk en de grensstreek.',
  rv:'Radarcomposiet van VMM, KNMI en DWD via Noodweer Benelux: afgelopen 2 uur per 5 minuten.'};
 function setRadar(r,refresh){curR=r;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));
- $('rv').hidden=false;$('leg').hidden=r==='fr';$('radarsrc').textContent=SRC[r];
+ $('rv').hidden=false;$('leg').hidden=r==='fr';$('radarsrc').textContent=SRC[r]+' Gele vlekken: bliksem van de afgelopen 15 minuten, gezien door de MTG-weersatelliet van EUMETSAT (loopt ongeveer een kwartier achter).';
  if(r==='rv'||r==='fr'||r==='br'){const m=r;if(!window.L)return;const first=!map;if(first)initMap();map.invalidateSize();
   if(first||m!==rmode){map.setView(m==='fr'&&!inFR()?[46.6,2.5]:[place.lat,place.lon],m==='fr'?(inFR()?7:5.5):m==='br'?7.5:8)}else map.setView([place.lat,place.lon],map.getZoom());marker.setLatLng([place.lat,place.lon]);
   if(first||m!==rmode||refresh){rmode=m;loadFrames()}}}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setRadar(b.dataset.r));
-const LEG=[['#7687A5','(Zeer) licht'],['#25589E','Licht–matig'],['#2C651C','Matig–zwaar'],['#FF8A00','Zwaar'],['#DC0000','Zeer zwaar'],['#B42BD6','Extreem'],['#fff','Hagel']];
+const LEG=[['#7687A5','(Zeer) licht'],['#25589E','Licht–matig'],['#2C651C','Matig–zwaar'],['#FF8A00','Zwaar'],['#DC0000','Zeer zwaar'],['#B42BD6','Extreem'],['#fff','Hagel'],['#ffd23f','Bliksem','lt']];
 const NWB=[[46.451438,0.0064858],[55.9692016,16.281201]];
 const nwUrl=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0'),Y=d.getUTCFullYear(),M=p(d.getUTCMonth()+1),D=p(d.getUTCDate());
  return `https://noodweer-be-storage.b-cdn.net/radar/${Y}${M}${D}/radarcomposite_${String(Y).slice(2)}${M}${D}${p(d.getUTCHours())}${p(d.getUTCMinutes())}.png?v=${Math.ceil(Date.now()/3e5)}`};
@@ -811,7 +819,9 @@ function initMap(){map=L.map('map',{attributionControl:false,zoomSnap:.5,minZoom
  map.createPane('labels');map.getPane('labels').style.zIndex=650;map.getPane('labels').style.pointerEvents='none';
  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',{maxZoom:16,maxNativeZoom:16,pane:'labels'}).addTo(map);
  marker=L.circleMarker([place.lat,place.lon],{radius:7,color:'#fff',weight:2,fillColor:'#ff8a3d',fillOpacity:1,pane:'labels'}).addTo(map);
- $('leg').innerHTML=LEG.map(([c,l])=>`<span><i style="background:${c}"></i>${l}</span>`).join('');
+ $('leg').innerHTML=LEG.map(([c,l,k])=>`<span${k?` class="${k}"`:''}><i style="background:${c}"></i>${l}</span>`).join('');
+ map.createPane('lightning');map.getPane('lightning').style.zIndex=640;map.getPane('lightning').style.pointerEvents='none';
+ let lmT=0;map.on('moveend',()=>{clearTimeout(lmT);lmT=setTimeout(drawLightningMap,350)});
  setInterval(loadFrames,5*60e3)}
 async function loadFrames(){const m=rmode;let fr,bounds,op;
  if(m==='br'){const r=await brFrames();if(!r){$('rtime').textContent='Geen beeld';return}fr=r;bounds=BRB;op=.85}
@@ -866,6 +876,69 @@ async function brPrep(fr){await new Promise(r=>setTimeout(r,0));for(const f of f
 function play(){const tick=()=>{show(idx>=frames.length-1?0:idx+1);timer=setTimeout(tick,idx>=frames.length-1?1500:400)};timer=setTimeout(tick,400);$('play').textContent='❚❚'}
 function stop(){clearTimeout(timer);timer=null;$('play').textContent='▶'}
 $('play').onclick=()=>timer?stop():play();$('slide').oninput=e=>{stop();show(+e.target.value)};
+
+/* ---------- regenmelding in de app ---------- */
+function rainAlert(pts){const box=$('alrain');if(!box)return;box.innerHTML='';if(!pts||pts.length<3)return;
+ const now=new Date(),nm=now.getHours()*60+now.getMinutes();
+ const mins=t=>{const [h,m]=String(t).split(':').map(Number);let d=h*60+m-nm;if(d<-720)d+=1440;if(d>720)d-=1440;return Math.max(0,d)};
+ const wet=p=>p.mm>=.1,kind=mm=>mm<1?'lichte':mm<4?'matige':mm<10?'zware':'hevige';
+ const DROP='<svg viewBox="0 0 24 24" class="pulse"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z" fill="#bfe1ff" stroke="#fff" stroke-width="1.2"/></svg>';
+ const first=pts.findIndex(wet);if(first===-1)return;
+ if(first<=0){const e=pts.findIndex(p=>!wet(p)),span=e===-1?pts:pts.slice(0,e),mx=Math.max(...span.map(p=>p.mm));
+  box.innerHTML=`<div class="alert calm">${DROP.replace(' class="pulse"','')}<div><b>Het regent</b><small>${kind(mx)[0].toUpperCase()+kind(mx).slice(1)} regen · ${e===-1?'houdt de komende 2 uur aan':`droog vanaf ${esc(pts[e].t)} (over ${mins(pts[e].t)} min)`}</small></div></div>`;return}
+ const m=mins(pts[first].t);if(m>45)return;
+ const e=pts.findIndex((p,i)=>i>first&&!wet(p)),span=pts.slice(first,e===-1?pts.length:e),mx=Math.max(...span.map(p=>p.mm));
+ const dur=e===-1?null:mins(pts[e].t)-m;
+ box.innerHTML=`<div class="alert">${DROP}<div><b>${m<=2?'Het gaat nu regenen':`Over ${m} minuten regen`}</b><small>${kind(mx)[0].toUpperCase()+kind(mx).slice(1)} regen rond ${esc(pts[first].t)}${dur==null?', houdt voorlopig aan':dur<=10?', een korte bui':`, ongeveer ${dur} minuten`}</small></div></div>`;
+}
+setInterval(()=>{if(!document.hidden)loadRain()},5*60e3);
+
+/* ---------- bliksem: EUMETSAT MTG Lightning Imager ---------- */
+const LIW='https://view.eumetsat.int/geoserver/mtg_fd/wms?service=WMS&version=1.3.0&request=GetMap&layers=mtg_fd:li_afa&styles=&format=image/png&transparent=true';
+let liT=null,liAt=0,liBlob=null;
+const liIso=t=>new Date(t).toISOString().slice(0,16)+':00Z';
+async function liLatest(){if(liT&&Date.now()-liAt<120e3)return liT;
+ const x=await (await fetch('https://view.eumetsat.int/geoserver/mtg_fd/li_afa/wms?service=WMS&request=GetCapabilities&version=1.3.0',{cache:'no-store'})).text();
+ const m=x.match(/name="time" default="([^"]+)"/);liT=m?Date.parse(m[1]):null;liAt=Date.now();return liT}
+async function liImg(url){const r=await fetch(url);if(!r.ok)throw 0;const bm=await createImageBitmap(await r.blob());
+ const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d');g.drawImage(bm,0,0);return g.getImageData(0,0,c.width,c.height)}
+async function loadLightning(){try{
+ const t=await liLatest();if(!t)return;
+ // afstand tot de dichtstbijzijnde bliksem (laatste 15 min), in een vak van ~170 km rond de locatie
+ const la=place.lat,lo=place.lon,dla=1.6,dlo=2.6,W=260,H=160;
+ const bb=`&crs=EPSG:4326&bbox=${la-dla},${lo-dlo},${la+dla},${lo+dlo}&width=${W}&height=${H}`;
+ let best=null,n=0;
+ for(let k=0;k<3;k++){const tt=t-k*3e5;const im=await liImg(LIW+bb+'&time='+liIso(tt)).catch(()=>null);if(!im)continue;const d=im.data;
+  for(let i=3;i<d.length;i+=4)if(d[i]>30){const px=(i>>2)%W,py=(i>>2)/W|0,plon=lo-dlo+(px+.5)/W*2*dlo,plat=la+dla-(py+.5)/H*2*dla,km=dist(la,lo,plat,plon);
+   if(km<=30)n++;if(!best||km<best.km)best={km,lat:plat,lon:plon,t:tt}}}
+ const near=best&&best.km<=150?best:null;
+ fx.near=!!(near&&near.km<=20);
+ const box=$('alstorm');
+ if(near){const br=(Math.atan2((near.lon-lo)*Math.cos(la*Math.PI/180),near.lat-la)*180/Math.PI+360)%360,km=Math.round(near.km);
+  const BOLT='<svg viewBox="0 0 24 24" class="pulse"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#ffe680" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+  const when=new Date(near.t+3e5).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+  box.innerHTML=`<div class="alert storm">${BOLT}<div><b>${km<=8?'Onweer boven of vlak bij je locatie':`Onweer op ${km} km ten ${['noorden','noordoosten','oosten','zuidoosten','zuiden','zuidwesten','westen','noordwesten'][Math.round(br/45)%8]}`}</b><small>Bliksem gezien tot ${when} door de MTG-weersatelliet${n>3?' · veel ontladingen in de buurt':''}</small></div></div>`}
+ else box.innerHTML='';
+ drawLightningMap();
+}catch(e){}}
+async function drawLightningMap(){if(!map||!map.getPane('lightning'))return;try{
+ const t=await liLatest();if(!t)return;
+ const b=map.getBounds(),sz=map.getSize(),W=Math.max(64,Math.round(sz.x/2)),H=Math.max(64,Math.round(sz.y/2));
+ const sw=L.CRS.EPSG3857.project(b.getSouthWest()),ne=L.CRS.EPSG3857.project(b.getNorthEast());
+ const bb=`&crs=EPSG:3857&bbox=${sw.x},${sw.y},${ne.x},${ne.y}&width=${W}&height=${H}`;
+ const out=document.createElement('canvas');out.width=W;out.height=H;const og=out.getContext('2d');let any=0;
+ const COL=[[255,251,214],[255,196,60],[255,120,40]],AL=[1,.8,.55];
+ for(let k=2;k>=0;k--){const im=await liImg(LIW+bb+'&time='+liIso(t-k*3e5)).catch(()=>null);if(!im)continue;const d=im.data;let hit=0;
+  for(let i=0;i<d.length;i+=4)if(d[i+3]>30){hit=1;d[i]=COL[k][0];d[i+1]=COL[k][1];d[i+2]=COL[k][2];d[i+3]=255*AL[k]}else d[i+3]=0;
+  if(!hit)continue;any=1;const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(im,0,0);
+  og.save();og.shadowColor=k?'rgba(255,140,40,.9)':'rgba(255,220,90,1)';og.shadowBlur=k?4:7;og.drawImage(c,0,0);og.restore()}
+ if(drawLightningMap.ov){map.removeLayer(drawLightningMap.ov);drawLightningMap.ov=null}
+ if(!any)return;
+ const url=await new Promise(r=>out.toBlob(x=>r(URL.createObjectURL(x))));
+ if(liBlob)URL.revokeObjectURL(liBlob);liBlob=url;
+ drawLightningMap.ov=L.imageOverlay(url,b,{pane:'lightning',opacity:.95,interactive:false}).addTo(map);
+}catch(e){}}
+setInterval(()=>{if(!document.hidden)loadLightning()},5*60e3);
 
 /* ---------- search & location ---------- */
 const setPlace=p=>{place=p;try{localStorage.setItem('weer-place',JSON.stringify(p))}catch(e){}$('sug').innerHTML='';scrollTo({top:0,behavior:'smooth'});load()};
