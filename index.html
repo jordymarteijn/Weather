@@ -30,7 +30,7 @@ body{margin:0;color:var(--ink);text-shadow:0 1px 2px rgba(0,0,0,.18);font:16px/1
 #bg{position:fixed;inset:0;z-index:0;background:linear-gradient(180deg,var(--g1) 0%,var(--g2) 100%);transition:background 1.2s}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;grid-column:span 12}
 @media(min-width:860px){.tiles{grid-column:span 6}}
-#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;transition:opacity .8s ease}#gl.on{opacity:1}
 #glass{position:fixed;inset:0;width:100%;height:100%;z-index:30;pointer-events:none}
 #sky{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:1;transition:opacity .08s}
@@ -408,11 +408,13 @@ function setSky(code,day,golden,wind,cloud,sunPos){
  const cov=cloud==null?COV[k]:Math.max(COV[k]*.6,Math.min(1,cloud/100));
  const heavy={65:1.6,82:1.7,67:1.4,63:1.1,81:1.2,61:.75,80:.8,66:.8,95:1.4,96:1.5,99:1.7}[code]||1;
  const sp=sunPos==null?.7:Math.max(0,Math.min(1,sunPos));
- fx={...fx,k,day,wind:Math.min(wind||0,60),cov,dark:DARK[k],top:hex3(a),bot:hex3(b),
-  sun:day?[.12+.76*sp,.62+.3*Math.sin(Math.PI*sp)]:[.78,.86],sunVis:day?(1-cov)*.9+.1:(k==='clear'||k==='part'?.45:0),
-  fog:k==='fog'?.85:(k==='drizzle'?.25:0),
+ const tg={cov,dark:DARK[k],top:hex3(a),bot:hex3(b),sun:day?[.12+.76*sp,.62+.3*Math.sin(Math.PI*sp)]:[.78,.86],sunVis:day?(1-cov)*.9+.1:(k==='clear'||k==='part'?.45:0),fog:k==='fog'?.85:(k==='drizzle'?.25:0)};
+ try{localStorage.setItem('weer-sky',JSON.stringify([code,day,golden,wind,cloud,sunPos]))}catch(e){}
+ const same=fx.ready&&fx.k===k&&fx.day===day;
+ fx={...fx,...(fx.ready?{}:tg),tg,ready:1,k,day,wind:Math.min(wind||0,60),
   rain:k==='rain'?heavy:k==='thunder'?1.5:k==='drizzle'?.45:0,snow:k==='snow'?(code===75||code===86?1.6:1):0};
- resize();if(reduce)drawGL(0);
+ if(!same)resize();if(reduce){Object.assign(fx,tg);drawGL(0)}
+ requestAnimationFrame(()=>gv.classList.add('on'));
 }
 function resize(){const d=Math.min(devicePixelRatio||1,2),W=innerWidth,H=innerHeight;
  cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);glass.width=W*d;glass.height=H*d;gx.setTransform(d,0,0,d,0,0);
@@ -434,6 +436,7 @@ function newDrop(W,H,init){const R=Math.random;return{x:R()*W,y:R()*H,r:1.4+R()*
 let nextFlash=performance.now()+3500,lastT=0;
 function frame(t){const W=innerWidth,H=innerHeight,dt=Math.min(50,t-(lastT||t))/16.7;lastT=t;
  fx.flash*=.86;if(fx.flash<.01)fx.flash=0;
+ if(fx.tg){const k=Math.min(1,.03*dt),L=(a,b)=>a+(b-a)*k;for(const n of ['cov','dark','sunVis','fog'])fx[n]=L(fx[n],fx.tg[n]);for(const n of ['top','bot','sun'])fx[n]=fx[n].map((v,i)=>L(v,fx.tg[n][i]))}
  if(fx.k==='thunder'&&t>nextFlash){strike(W,H);nextFlash=t+4500+Math.random()*9000}
  if(!(fx.fr=(fx.fr|0)+1&1)||fx.flash>0)drawGL(t);
  cx.clearRect(0,0,W,H);const slant=fx.wind/60*.45+.06;
@@ -464,6 +467,7 @@ function drawGlass(t,W,H){gx.clearRect(0,0,W,H);if(!fx.drops.length)return;
   const g=gx.createRadialGradient(d.x-d.r*.3,d.y-d.r*.35,d.r*.1,d.x,d.y,d.r);
   g.addColorStop(0,`rgba(255,255,255,${.55*a})`);g.addColorStop(.35,`rgba(200,215,235,${.10*a})`);g.addColorStop(.8,`rgba(20,30,45,${.22*a})`);g.addColorStop(1,`rgba(255,255,255,${.25*a})`);
   gx.fillStyle=g;gx.beginPath();gx.ellipse(d.x,d.y,d.r,d.r*(d.slide&&d.vy>0?1.25:1),0,0,7);gx.fill()}}
+try{const s=JSON.parse(localStorage.getItem('weer-sky'));if(s){s[5]=null;setSky(...s)}}catch(e){}
 addEventListener('resize',()=>{resize();drawCmp();drawRain()});
 if(!reduce)raf=requestAnimationFrame(frame);else setTimeout(()=>{drawGL(0)},50);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelAnimationFrame(raf);else{if(!reduce)raf=requestAnimationFrame(frame);load()}});
