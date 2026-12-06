@@ -93,6 +93,8 @@ h2 svg{width:15px;height:15px}
 .small{color:var(--mute);font-size:13px;margin-top:auto}
 .compass{width:86px;height:86px;margin:6px auto 0;display:block}
 .sunarc{width:100%;height:70px;margin-top:6px}
+.tile.wide{grid-column:span 2;min-height:0;flex-direction:row;align-items:center;gap:16px}.tile.wide h2{margin-bottom:4px}
+.moon{width:92px;height:92px;flex:none}.moonname{font-family:Sora;font-size:22px;font-weight:300}
 .meter{height:6px;border-radius:3px;background:rgba(255,255,255,.18);margin-top:10px;overflow:hidden}
 .meter i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#9be7ff,#4fd1ff)}
 /* hourly */
@@ -208,6 +210,11 @@ footer a{color:inherit}
    <h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2"/></svg>Zon</h2>
    <svg class="sunarc" id="sunarc" viewBox="0 0 200 80" preserveAspectRatio="xMidYMid meet"></svg>
    <div class="small" id="suntxt"></div>
+  </section>
+  <section class="tile glass fade wide">
+   <svg class="moon" id="moonsvg" viewBox="0 0 100 100" aria-hidden="true"></svg>
+   <div><h2><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Maan</h2>
+    <div class="moonname" id="moonname">–</div><div class="small" id="moonpct"></div><div class="small" id="moontxt" style="margin-top:4px"></div></div>
   </section>
 
   </div>
@@ -344,7 +351,7 @@ precision highp float;
 #else
 precision mediump float;
 #endif
-uniform vec2 R;uniform float T,cov,dark,night,flash,fog,wind,sunVis;uniform vec3 top,bot;uniform vec2 sun;
+uniform vec2 R;uniform float mph,T,cov,dark,night,flash,fog,wind,sunVis;uniform vec3 top,bot;uniform vec2 sun;
 float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 const mat2 M=mat2(1.6,1.2,-1.2,1.6);
@@ -367,6 +374,7 @@ void main(){vec2 uv=gl_FragCoord.xy/R;float asp=R.x/R.y;vec2 p=uv*vec2(asp,1.);
  vec3 sc=night>.5?vec3(.55,.62,.8):vec3(1.,.88,.6);
  col+=sunVis*sc*(.6*exp(-sd*8.)+.22*exp(-sd*2.2));
  if(night>.5){vec2 g=floor(p*R.y*.5);float s=step(.996,h(g));col+=s*(.55+.45*sin(T*2.+h(g+3.)*40.))*(1.-cov)*.9;}
+ if(night>.5&&mph>=0.){vec2 mp=(p-sp)/.042;float rr=dot(mp,mp);if(rr<1.15){float c=cos(6.2832*mph),s=sqrt(max(0.,1.-mp.y*mp.y)),e=c*s;float lit=mph<.5?smoothstep(e-.06,e+.06,mp.x):smoothstep(-e+.06,-e-.06,mp.x);vec2 mq=vec2(mp.x,mp.y);float ma=0.;ma+=exp(-dot(mq-vec2(-.3,.38),mq-vec2(-.3,.38))*9.);ma+=exp(-dot(mq-vec2(-.57,0.),(mq-vec2(-.57,0.))*vec2(3.,1.))*7.);ma+=exp(-dot(mq-vec2(.17,.4),mq-vec2(.17,.4))*22.);ma+=exp(-dot(mq-vec2(.32,.1),mq-vec2(.32,.1))*14.);ma+=exp(-dot(mq-vec2(.67,.25),mq-vec2(.67,.25))*40.);ma+=exp(-dot(mq-vec2(.55,-.18),mq-vec2(.55,-.18))*30.);ma+=exp(-dot(mq-vec2(-.18,-.3),mq-vec2(-.18,-.3))*25.);float cr=smoothstep(.62,.75,n(mp*9.+3.))*.35+smoothstep(.7,.8,n(mp*17.+11.))*.25;float tx=(.84+.16*fbm4(mp*3.+7.))*(1.-.36*min(ma,1.))*(1.-cr*.5)+exp(-dot(mq-vec2(-.12,-.67),mq-vec2(-.12,-.67))*400.)*.3;tx*=1.-.25*rr;vec3 mc=mix(mix(col,vec3(.14,.15,.2),.65),vec3(.97,.95,.88)*tx,lit);col=mix(col,mc,smoothstep(1.02,.96,sqrt(rr)));}}
  float w=.006+wind*.0005;
  float th0=mix(.72,.30,cov);
  float day=1.-night;
@@ -398,14 +406,14 @@ void main(){vec2 uv=gl_FragCoord.xy/R;float asp=R.x/R.y;vec2 p=uv*vec2(asp,1.);
  if(!gl.getProgramParameter(pr,gl.LINK_STATUS))throw 0;gl.useProgram(pr);
  const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
  const loc=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);
- const U={};for(const k of ['R','T','cov','dark','night','flash','fog','wind','sunVis','top','bot','sun'])U[k]=gl.getUniformLocation(pr,k);
+ const U={};for(const k of ['R','mph','T','cov','dark','night','flash','fog','wind','sunVis','top','bot','sun'])U[k]=gl.getUniformLocation(pr,k);
  G={gl,U};gv.hidden=false;
 }catch(e){G=null}})();
 function drawGL(t){if(!G)return;const {gl,U}=G;
  gl.viewport(0,0,gv.width,gv.height);gl.uniform2f(U.R,gv.width,gv.height);gl.uniform1f(U.T,t/1000);
  gl.uniform1f(U.cov,fx.cov);gl.uniform1f(U.dark,fx.dark);gl.uniform1f(U.night,fx.day?0:1);gl.uniform1f(U.flash,fx.flash);
  gl.uniform1f(U.fog,fx.fog);gl.uniform1f(U.wind,fx.wind);gl.uniform1f(U.sunVis,fx.sunVis);
- gl.uniform3fv(U.top,fx.top);gl.uniform3fv(U.bot,fx.bot);gl.uniform2fv(U.sun,fx.sun);gl.drawArrays(gl.TRIANGLES,0,3)}
+ gl.uniform3fv(U.top,fx.top);gl.uniform3fv(U.bot,fx.bot);gl.uniform2fv(U.sun,fx.sun);gl.uniform1f(U.mph,fx.mph==null?-1:fx.mph);gl.drawArrays(gl.TRIANGLES,0,3)}
 
 /* instellen vanuit de data */
 function setSky(code,day,golden,wind,cloud,sunPos){
@@ -493,7 +501,7 @@ const mean=a=>{const v=a.filter(x=>x!=null);return v.length?v.reduce((s,x)=>s+x,
 const pct=(a,q)=>{const v=a.filter(x=>x!=null).sort((x,y)=>x-y);if(!v.length)return null;const i=(v.length-1)*q,l=Math.floor(i);return v[l]+(v[Math.min(l+1,v.length-1)]-v[l])*(i-l)};
 
 async function load(){
- $('err').innerHTML='';$('place').textContent=place.name;
+ $('err').innerHTML='';$('place').textContent=place.name;try{renderMoon()}catch(e){}
  const ll=`latitude=${place.lat}&longitude=${place.lon}&${TZ}`;
  const feedP=inNL()?j('https://data.buienradar.nl/2.0/feed/json'):Promise.reject(0);
  const verP=feedP.then(fd=>verify(nearestStation(fd))).catch(()=>null);
@@ -601,6 +609,7 @@ function renderMain(d,obs,ensDays,v){
  $('sunarc').innerHTML=`<line x1="8" y1="70" x2="192" y2="70" stroke="rgba(255,255,255,.3)"/><path d="${path}" fill="none" stroke="rgba(255,255,255,.3)" stroke-dasharray="3 4"/>`+
   `<path d="${done}" fill="none" stroke="#ffd257" stroke-width="2.5"/>`+(up?`<circle cx="${ax(p)}" cy="${ay(p)}" r="12" fill="#ffd257" opacity=".25"/><circle cx="${ax(p)}" cy="${ay(p)}" r="6.5" fill="#ffd257"/>`:'');
  const f=t=>t.slice(11,16),len=(set-rise)/36e5;
+ try{renderMoon()}catch(e){}
  $('suntxt').textContent=`Op ${f(dd.sunrise[0])} · onder ${f(dd.sunset[0])} · ${Math.floor(len)}u ${Math.round(len%1*60)}m daglicht`;
  // 10 dagen: dag 1-2 HARMONIE, daarna ensemble-mediaan; band = 10-90% van ensemble
  const rows=dd.time.map((t,i)=>{const e=ensDays?.[t];const useE=e&&i>=2;
@@ -939,6 +948,56 @@ async function drawLightningMap(){if(!map||!map.getPane('lightning'))return;try{
  drawLightningMap.ov=L.imageOverlay(url,b,{pane:'lightning',opacity:.95,interactive:false}).addTo(map);
 }catch(e){}}
 setInterval(()=>{if(!document.hidden)loadLightning()},5*60e3);
+
+/* ---------- maan (berekend, naar SunCalc) ---------- */
+const RADm=Math.PI/180,OBL=RADm*23.4397,mDays=d=>d.valueOf()/864e5-.5+2440588-2451545;
+const mRA=(l,b)=>Math.atan2(Math.sin(l)*Math.cos(OBL)-Math.tan(b)*Math.sin(OBL),Math.cos(l)),mDEC=(l,b)=>Math.asin(Math.sin(b)*Math.cos(OBL)+Math.cos(b)*Math.sin(OBL)*Math.sin(l));
+function sunC(d){const M=RADm*(357.5291+.98560028*d),C=RADm*(1.9148*Math.sin(M)+.02*Math.sin(2*M)+.0003*Math.sin(3*M)),L=M+C+RADm*102.9372+Math.PI;return{dec:mDEC(L,0),ra:mRA(L,0)}}
+function moonC(d){const L=RADm*(218.316+13.176396*d),M=RADm*(134.963+13.064993*d),F=RADm*(93.272+13.22935*d),l=L+RADm*6.289*Math.sin(M),b=RADm*5.128*Math.sin(F);return{ra:mRA(l,b),dec:mDEC(l,b),dist:385001-20905*Math.cos(M)}}
+function moonIllum(date){const d=mDays(date),s=sunC(d),m=moonC(d),sd=149598000;
+ const phi=Math.acos(Math.sin(s.dec)*Math.sin(m.dec)+Math.cos(s.dec)*Math.cos(m.dec)*Math.cos(s.ra-m.ra)),inc=Math.atan2(sd*Math.sin(phi),m.dist-sd*Math.cos(phi));
+ const ang=Math.atan2(Math.cos(s.dec)*Math.sin(s.ra-m.ra),Math.sin(s.dec)*Math.cos(m.dec)-Math.cos(s.dec)*Math.sin(m.dec)*Math.cos(s.ra-m.ra));
+ return{frac:(1+Math.cos(inc))/2,phase:.5+.5*inc*(ang<0?-1:1)/Math.PI}}
+function moonAlt(date,lat,lng){const d=mDays(date),c=moonC(d),H=RADm*(280.16+360.9856235*d)+RADm*lng-c.ra,ph=RADm*lat;
+ let h=Math.asin(Math.sin(ph)*Math.sin(c.dec)+Math.cos(ph)*Math.cos(c.dec)*Math.cos(H));return h+RADm*.017/Math.tan(h+RADm*10.26/(h+RADm*5.1))}
+function moonTimes(date,lat,lng){const t=new Date(date);t.setHours(0,0,0,0);const hc=.133*RADm,at=i=>moonAlt(new Date(t.getTime()+i*36e5),lat,lng)-hc;
+ let h0=at(0),rise,set;for(let i=1;i<=24;i+=2){const h1=at(i),h2=at(i+1),a=(h0+h2)/2-h1,b=(h2-h0)/2,xe=-b/(2*a),ye=(a*xe+b)*xe+h1,dd=b*b-4*a*h1;let n=0,x1=0,x2=0;
+  if(dd>=0){const dx=Math.sqrt(dd)/(Math.abs(a)*2);x1=xe-dx;x2=xe+dx;if(Math.abs(x1)<=1)n++;if(Math.abs(x2)<=1)n++;if(x1<-1)x1=x2}
+  if(n===1){if(h0<0)rise=i+x1;else set=i+x1}else if(n===2){rise=i+(ye<0?x2:x1);set=i+(ye<0?x1:x2)}if(rise&&set)break;h0=h2}
+ return{rise:rise?new Date(t.getTime()+rise*36e5):null,set:set?new Date(t.getTime()+set*36e5):null}}
+function nextPhase(from,target){let prev=moonIllum(from).phase;for(let i=1;i<=24*31;i++){const t=new Date(from.getTime()+i*36e5),p=moonIllum(t).phase;
+ if(target===.5?(prev<.5&&p>=.5):(p<prev-.5))return t;prev=p}return null}
+const PHN=p=>p<.02||p>.98?'Nieuwe maan':p<.23?'Wassende sikkel':p<.27?'Eerste kwartier':p<.48?'Wassende maan':p<.52?'Volle maan':p<.73?'Afnemende maan':p<.77?'Laatste kwartier':'Afnemende sikkel';
+function moonSvg(p){const r=40,cx=50,cy=50,c=Math.cos(2*Math.PI*p),rx=Math.abs(c)*r,wax=p<.5;
+ const lit=wax?`M${cx} ${cy-r}A${r} ${r} 0 0 1 ${cx} ${cy+r}A${rx} ${r} 0 0 ${c>0?0:1} ${cx} ${cy-r}Z`:`M${cx} ${cy-r}A${r} ${r} 0 0 0 ${cx} ${cy+r}A${rx} ${r} 0 0 ${c>0?1:0} ${cx} ${cy-r}Z`;
+ // zeeën (maria) op hun echte plek, noorden boven
+ const MAR=[[38,35,12,9,-15],[27,50,9,16,10],[57,34,7,6.5,0],[63,46,9.5,7,-10],[77,40,5,4.2,0],[72,57,4.5,7.5,15],[63,60,4,3.8,0],[43,62,7.5,5,0],[30,64,4,4,0],[49,24,17,3.2,-4],[50,44,3.4,2.6,0],[35,72,3,2.4,0]];
+ // kraters: [x,y,r,helder]
+ let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647;
+ const CR=[[45,77,2.4,1],[40,47,2.3,1],[30,47,1.4,1],[23,40,1.1,1],[42,25,2,0],[46,85,3.4,0],[56,72,2.2,0],[66,68,1.8,0],[34,82,2.6,0],[58,83,2.4,0],[70,74,1.6,0],[53,64,1.5,0],[24,57,1.8,0],[62,24,1.6,0],[75,30,1.3,0]];
+ for(let i=0;i<70;i++){const a=R()*6.283,d=Math.sqrt(R())*36,cr=.45+R()*R()*1.6;CR.push([50+Math.cos(a)*d,50+Math.sin(a)*d,cr,R()<.15?1:0])}
+ const crater=([x,y,cr,b])=>{const X=x.toFixed(1),Y=y.toFixed(1),q=cr.toFixed(2);return b?`<circle cx="${X}" cy="${Y}" r="${(cr*1.8).toFixed(2)}" fill="url(#mhalo)"/><circle cx="${X}" cy="${Y}" r="${q}" fill="#fbf8ee" opacity=".8"/><circle cx="${(x-cr*.2).toFixed(1)}" cy="${(y-cr*.2).toFixed(1)}" r="${(cr*.55).toFixed(2)}" fill="#9c968a" opacity=".45"/>`:`<circle cx="${X}" cy="${Y}" r="${q}" fill="#77726a" opacity=".22"/><path d="M${(x-cr*.85).toFixed(2)} ${(y+cr*.5).toFixed(2)}A${q} ${q} 0 0 0 ${(x+cr*.5).toFixed(2)} ${(y-cr*.85).toFixed(2)}" fill="none" stroke="#fffdf3" stroke-width="${(cr*.28).toFixed(2)}" opacity=".38" stroke-linecap="round"/><path d="M${(x+cr*.5).toFixed(2)} ${(y-cr*.85).toFixed(2)}A${q} ${q} 0 0 0 ${(x-cr*.85).toFixed(2)} ${(y+cr*.5).toFixed(2)}" fill="none" stroke="#4a463f" stroke-width="${(cr*.22).toFixed(2)}" opacity=".3"/>`};
+ const rays=[[45,77,9,22],[40,47,7,8]].map(([x,y,n,len])=>Array.from({length:n*2},(_,i)=>{const a=i/(n*2)*6.283+.3,l=len*(.5+((i*37)%10)/14);return `<path d="M${x} ${y}L${(x+Math.cos(a)*l).toFixed(1)} ${(y+Math.sin(a)*l).toFixed(1)}" stroke="#fffaf0" stroke-width="${(.5+((i*13)%5)/7).toFixed(2)}" stroke-linecap="round" opacity=".13"/>`}).join('')).join('');
+ const surf=`<circle cx="50" cy="50" r="${r}" fill="url(#mgb)"/><g filter="url(#mbl)">${MAR.map(([x,y,a,b,rot])=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" transform="rotate(${rot} ${x} ${y})" fill="#8b877c" opacity=".9"/>`).join('')}</g>
+  <circle cx="50" cy="50" r="${r}" fill="#000" filter="url(#mtx)" opacity=".22"/>${rays}${CR.map(crater).join('')}<circle cx="50" cy="50" r="${r}" fill="url(#mlimb)"/>`;
+ return `<defs><radialGradient id="mgb" cx=".45" cy=".4" r=".75"><stop offset="0" stop-color="#f2eee2"/><stop offset="1" stop-color="#d6d0c0"/></radialGradient>
+  <radialGradient id="mlimb"><stop offset=".72" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#2a2418" stop-opacity=".45"/></radialGradient>
+  <radialGradient id="mh"><stop offset=".55" stop-color="#fff6d8" stop-opacity=".35"/><stop offset="1" stop-color="#fff6d8" stop-opacity="0"/></radialGradient>
+  <filter id="mbl" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".09" numOctaves="3" seed="5" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6"/><feGaussianBlur stdDeviation="1.1"/></filter>
+  <radialGradient id="mhalo"><stop offset="0" stop-color="#fffdf2" stop-opacity=".55"/><stop offset="1" stop-color="#fffdf2" stop-opacity="0"/></radialGradient>
+  <filter id="mtx" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="3" seed="3"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.2 .75"/><feComposite in2="SourceGraphic" operator="in"/></filter>
+  <filter id="msoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="${(.6+.8*Math.abs(Math.sin(2*Math.PI*p))).toFixed(2)}"/></filter>
+  <mask id="mmk"><path d="${lit}" fill="#fff" filter="url(#msoft)"/></mask><clipPath id="mdisk"><circle cx="50" cy="50" r="${r}"/></clipPath></defs>
+  <circle cx="50" cy="50" r="49" fill="url(#mh)" opacity="${(.2+.8*moonIllum(new Date()).frac).toFixed(2)}"/>
+  <g clip-path="url(#mdisk)"><circle cx="50" cy="50" r="${r}" fill="#1c2232"/><g opacity=".08">${surf}</g><g mask="url(#mmk)">${surf}</g></g>
+  <circle cx="50" cy="50" r="${r}" fill="none" stroke="rgba(255,255,255,.12)" stroke-width=".6"/>`}
+function renderMoon(){const now=new Date(),m=moonIllum(now),t=moonTimes(now,place.lat,place.lon),alt=moonAlt(now,place.lat,place.lon);
+ fx.mph=alt>0?m.phase:-1;
+ $('moonsvg').innerHTML=moonSvg(m.phase);
+ $('moonname').textContent=PHN(m.phase);$('moonpct').textContent=Math.round(m.frac*100)+'% verlicht';
+ const hm2=d=>d?d.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):'–',dl=d=>d.toLocaleDateString('nl-NL',{weekday:'short',day:'numeric',month:'short'});
+ const full=nextPhase(now,.5),nw=nextPhase(now,0);
+ $('moontxt').innerHTML=`Op ${hm2(t.rise)} · onder ${hm2(t.set)}${alt>0?' · nu zichtbaar':''}<br>${full&&(!nw||full<nw)?`Volle maan ${dl(full)} · nieuwe maan ${nw?dl(nw):'–'}`:`Nieuwe maan ${nw?dl(nw):'–'} · volle maan ${full?dl(full):'–'}`}`}
 
 /* ---------- search & location ---------- */
 const setPlace=p=>{place=p;try{localStorage.setItem('weer-place',JSON.stringify(p))}catch(e){}$('sug').innerHTML='';scrollTo({top:0,behavior:'smooth'});load()};
