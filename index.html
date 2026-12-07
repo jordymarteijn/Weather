@@ -100,7 +100,7 @@ h2 svg{width:15px;height:15px}
 /* hourly */
 .hscroll{overflow-x:auto;scroll-snap-type:x proximity;margin:0 -18px;padding:0 18px 4px;scrollbar-width:none}
 .hscroll::-webkit-scrollbar{display:none}
-#hsvg{display:block;height:230px}
+#hsvg{display:block;height:254px}
 /* compare */
 .fig{position:relative;height:280px}.fig svg{position:absolute;inset:0;width:100%;height:100%}
 .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
@@ -505,6 +505,7 @@ async function load(){
  const ll=`latitude=${place.lat}&longitude=${place.lon}&${TZ}`;
  const feedP=inNL()?j('https://data.buienradar.nl/2.0/feed/json'):Promise.reject(0);
  const verP=feedP.then(fd=>verify(nearestStation(fd))).catch(()=>null);
+ const hpP=j(`https://ensemble-api.open-meteo.com/v1/ensemble?${ll}&models=icon_d2_eps&hourly=precipitation&forecast_days=2`).catch(()=>null);
  const [cmp,main,ens,feed,warn,ver]=await Promise.allSettled([
   j(`${OM}?${ll}&models=${NL},${FR},${D2}&hourly=temperature_2m,precipitation,weather_code,is_day&current=temperature_2m&forecast_hours=49`),
   j(`${OM}?${ll}&models=knmi_seamless&current=temperature_2m,apparent_temperature,relative_humidity_2m,dew_point_2m,weather_code,cloud_cover,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day,precipitation&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,wind_gusts_10m_max,sunrise,sunset&forecast_days=10`),
@@ -517,7 +518,8 @@ async function load(){
  const ensDays=ens.status==='fulfilled'?ensembleDays(ens.value):null;
  const v=ver.status==='fulfilled'?ver.value:null;
  if(main.status==='fulfilled')renderMain(main.value,obs,ensDays,v);else showErr('Verwachting kon niet geladen worden.');
- if(cmp.status==='fulfilled')renderCmp(cmp.value,obs,v);else showErr('Modelvergelijking kon niet geladen worden.');
+ const hp=hourProb(await hpP)||hourProb(ens.status==='fulfilled'?ens.value:null);
+ if(cmp.status==='fulfilled')renderCmp(cmp.value,obs,v,hp);else showErr('Modelvergelijking kon niet geladen worden.');
  renderVerif(v);
  renderWarn(warn.status==='fulfilled'?warn.value:null);
  renderReport(feed.status==='fulfilled'?feed.value:null);
@@ -633,7 +635,11 @@ function renderMain(d,obs,ensDays,v){
 
 /* ---------- 24h + vergelijking ---------- */
 let cmpData=null,rainRisk=null;
-function renderCmp(d,obs,v){
+/* regenkans per uur: deel van de ensembleberekeningen met minstens 0,1 mm */
+function hourProb(e){if(!e||!e.hourly)return null;const H=e.hourly,ks=Object.keys(H).filter(k=>/^precipitation(_member\d+)?$/.test(k));if(ks.length<5)return null;
+ const out={};H.time.forEach((t,i)=>{const v=ks.map(k=>H[k][i]).filter(x=>x!=null);if(v.length>=5)out[t]=Math.round(v.filter(x=>x>=.1).length/v.length*100)});
+ return Object.keys(out).length?{p:out,n:ks.length,src:ks.length>=40?'ECMWF':'ICON-D2'}:null}
+function renderCmp(d,obs,v,hp){
  const h=d.hourly,S=MODELS.map(([k])=>({t:h['temperature_2m_'+k]||[],p:h['precipitation_'+k]||[],w:h['weather_code_'+k]||[]}));S.forEach(m=>{m.c=d.current?.['temperature_2m_'+MODELS[S.indexOf(m)][0]]??m.t[0]??null});
  const day=h['is_day_'+NL]||h['is_day_'+FR]||h['is_day_'+D2]||[];
  // correctie met meting: verschil nu tussen meting en modelgemiddelde, uitdovend over ~12 uur
@@ -641,7 +647,7 @@ function renderCmp(d,obs,v){
  const learned=t=>{if(!v)return 0;const w=(1+Math.cos((+t.slice(11,13)-15)/24*2*Math.PI))/2;return -(v.bMax*w+v.bMin*(1-w))};
  const bias=obs&&modelNow!=null?Math.max(-6,Math.min(6,obs.temperature-(modelNow+learned(h.time[0])))):0;
  $('chips').innerHTML=MODELS.map(([,n,col],i)=>`<span class="chip"><i class="dot" style="background:${col}"></i>${n} ${r1(S[i].c)}°</span>`).join('');
- const n=25,cw=60,W=n*cw,H=230,T=h.time.slice(0,n);
+ const n=25,cw=60,W=n*cw,H=254,T=h.time.slice(0,n);
  const tt=T.map((_,i)=>{const m=mean(S.map(s=>s.t[i]));return m==null?null:m+learned(T[i])+bias*Math.exp(-i/6)});
  const pp=T.map((_,i)=>mean(S.map(s=>s.p[i]))||0),ww=T.map((_,i)=>Math.max(...S.map(s=>s.w[i]??-1)));
  const vv=tt.filter(x=>x!=null),lo=Math.min(...vv),hi=Math.max(...vv),y=t=>150-(t-lo)/((hi-lo)||1)*55,x=i=>i*cw+cw/2;
@@ -654,10 +660,11 @@ function renderCmp(d,obs,v){
   s+=`<g transform="translate(${X-17} 26) scale(.53)">${icon(ww[i]<0?null:ww[i],day[i]).replace(/<svg[^>]*>|<\/svg>/g,'').replace(/id="g/g,`id="h${i}g`).replace(/url\(#g/g,`url(#h${i}g`)}</g>`;
   s+=`<circle cx="${X}" cy="${pts[i][1]}" r="${i?3:5}" fill="#fff"/><text x="${X}" y="${pts[i][1]-12}" text-anchor="middle" font-size="16" font-family="Sora" font-weight="300" fill="#fff">${tt[i]==null?'':Math.round(tt[i])+'°'}</text>`;
   if(pp[i]>=.05){const bh=Math.max(3,pp[i]/pmax*24);s+=`<rect x="${X-9}" y="${205-bh}" width="18" height="${bh}" rx="3" fill="var(--rain)" opacity=".85"/>`}
-  s+=`<text x="${X}" y="222" text-anchor="middle" font-size="11" fill="var(--rain)">${pp[i]>=.1?r1(pp[i]):''}</text>`;
+  s+=`<text x="${X}" y="221" text-anchor="middle" font-size="10.5" fill="var(--rain)" opacity=".85">${pp[i]>=.1?r1(pp[i])+' mm':''}</text>`;
+  const pc=hp?.p[t];if(pc!=null){const a=pc<10?.35:.5+.5*Math.min(1,pc/80);s+=`<text x="${X}" y="244" text-anchor="middle" font-size="${pc>=50?14:13}" font-weight="${pc>=50?700:500}" fill="${pc>=30?'#7cc4ff':'rgba(255,255,255,.75)'}" opacity="${a.toFixed(2)}">${pc}%</text>`}
  });
  $('hsvg').setAttribute('width',W);$('hsvg').setAttribute('viewBox',`0 0 ${W} ${H}`);$('hsvg').innerHTML=s;
- $('hsub').textContent=`Komende 24 uur · gemiddelde van 3 modellen${v?', lokaal gecorrigeerd':''}${obs?` en bijgesteld met meting ${obs.name}`:''}`;
+ $('hsub').textContent=`Komende 24 uur · gemiddelde van 3 modellen${v?', lokaal gecorrigeerd':''}${obs?` en bijgesteld met meting ${obs.name}`:''}${hp?`. Percentage: kans op regen, uit ${hp.n} ${hp.src}-berekeningen`:''}`;
  // zekerheid: spreiding tussen de 3 modellen
  const spread=[];for(let i=0;i<24;i++){const vs=S.map(s=>s.t[i]).filter(v=>v!=null);if(vs.length>1)spread.push(Math.max(...vs)-Math.min(...vs))}
  const md=spread.length?mean(spread):null;
