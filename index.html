@@ -815,7 +815,8 @@ let curR='rv',map=null,marker=null,frames=[],layers=[],idx=0,timer=null;
 const SRC={ br:'Radar van het afgelopen kwartier plus 2 uur verwachting per 5 minuten, via Buienradar. Omgezet naar dezelfde kleuren als de regenradar.',
  fr:'Radarbeelden van Météo-France via Météo60: afgelopen uur per 5 minuten. Alleen Frankrijk en de grensstreek.',
  rv:'Radar van het KNMI (Nederlandse, Belgische en Duitse radars, bijgesteld met regenmeters): afgelopen uur, daarna 2 uur KNMI-verwachting per 5 minuten.',
- nw:'KNMI tijdelijk niet bereikbaar: radarcomposiet van VMM, KNMI en DWD via Noodweer Benelux, afgelopen 2 uur per 5 minuten.'};
+ brf:'De gratis KNMI-kaart is even overbelast. Nu: radar plus 2 uur verwachting van Buienradar (KNMI-radar), per 5 minuten.',
+ nw:'KNMI en Buienradar niet bereikbaar: radarcomposiet van VMM, KNMI en DWD via Noodweer Benelux, afgelopen 2 uur per 5 minuten.'};
 function setRadar(r,refresh){curR=r;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));
  $('rv').hidden=false;$('leg').hidden=r==='fr';$('radarsrc').textContent=SRC[r]+LISRC;
  if(r==='rv'||r==='fr'||r==='br'){const m=r;if(!window.L)return;const first=!map;if(first)initMap();map.invalidateSize();
@@ -845,6 +846,7 @@ async function loadFrames(){const m=rmode;let fr,bounds,op;
  else if(m==='fr'){const base=Math.floor((Date.now()-210e3)/3e5)*3e5,v=Math.floor(Date.now()/6e4);
   fr=Array.from({length:13},(_,i)=>({time:base-(12-i)*3e5,src:`https://www.meteo60.fr/radars/carte-mf-${i+1}.png?v=${v}`}));bounds=FRB;op=.75}
  else if(m==='rv'&&(fr=await knFrames().catch(()=>null))){bounds=KNB;op=.85;$('radarsrc').textContent=SRC.rv+LISRC}
+ else if(m==='rv'&&(fr=await brFrames().catch(()=>null))){bounds=BRB;op=.85;$('radarsrc').textContent=SRC.brf+LISRC}
  else{ // terugval: Noodweer (beelden komen met ~10-25 min vertraging)
   if(m==='rv')$('radarsrc').textContent=SRC.nw+LISRC;
   let t=Math.floor(Date.now()/3e5)*3e5,found=0;
@@ -855,21 +857,24 @@ async function loadFrames(){const m=rmode;let fr,bounds,op;
  if(fr[0]&&fr[0].rc!==undefined){brPrep(fr)}else fr.forEach(f=>{const im=new Image();im.referrerPolicy='no-referrer';im.src=f.src});
  if(!overlay){overlay=L.imageOverlay('data:image/gif;base64,R0lGODlhAQABAAAAACw=',bounds,{opacity:op,interactive:false}).addTo(map);overlay.getElement().referrerPolicy='no-referrer'}
  overlay.setBounds(L.latLngBounds(bounds));overlay.setOpacity(op);
- const old=frames;frames=fr;setTimeout(()=>old.forEach(f=>{if(f.rc&&f.rc.startsWith('blob:'))URL.revokeObjectURL(f.rc)}),3000);$('slide').max=fr.length-1;show(fr.some(f=>f.fc)?(fr.findIndex(f=>f.fc)-1+fr.length)%fr.length:fr.length-1);if(!timer)play()}
+ const old=frames;frames=fr;setTimeout(()=>{const keep=new Set(fr.map(f=>f.rc));old.forEach(f=>{if(f.rc&&f.rc.startsWith('blob:')&&!keep.has(f.rc))URL.revokeObjectURL(f.rc)})},3000);$('slide').max=fr.length-1;show(fr.some(f=>f.fc)?(fr.findIndex(f=>f.fc)-1+fr.length)%fr.length:fr.length-1);if(!timer)play()}
 function show(i){if(!frames.length)return;idx=i;const f=frames[i];
  if(f.rc!==undefined){if(f.rc)overlay.setUrl(f.rc);else{brColor(f).then(()=>{if(frames[idx]===f&&f.rc)overlay.setUrl(f.rc)})}}else overlay.setUrl(f.src);
  $('slide').value=i;$('rtime').textContent=new Date(f.time).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(f.fc?' verw.':'')}
 /* ---------- KNMI: radar (RTCOR) + neerslagverwachting, omgekleurd naar het Noodweer-palet ---------- */
 const KNB=[[48.895298,0],[55.973562,10.856413]],KNH='https://anonymous.api.dataplatform.knmi.nl/wms/adaguc-server?SERVICE=WMS';
 const knIso=t=>new Date(t).toISOString().slice(0,19)+'Z',merc=(lat,lon)=>[lon*20037508.34/180,Math.log(Math.tan((90+lat)*Math.PI/360))*20037508.34/Math.PI];
-async function knDim(ds,name){const x=await (await fetch(`${KNH}&DATASET=${ds}&request=GetCapabilities`,{cache:'no-store'})).text();
+async function knDim(ds,name){const r=await fetch(`${KNH}&DATASET=${ds}&request=GetCapabilities`,{cache:'no-store'});if(!r.ok){knFail=Date.now();throw 0}const x=await r.text();
  const m=x.match(new RegExp('<Dimension name="'+name+'"[^>]*default="([^"]+)"'));return m?Date.parse(m[1]):null}
-async function knFrames(){const [now,ref]=await Promise.all([knDim('nl_rdr_data_rtcor_5m_1.0','time'),knDim('radar_forecast_2.0','reference_time').catch(()=>null)]);
- if(!now||Date.now()-now>30*60e3)return null;
+let knFail=0;const knCache=new Map();
+async function knFrames(){if(Date.now()-knFail<15*60e3)return null;const [now,ref]=await Promise.all([knDim('nl_rdr_data_rtcor_5m_1.0','time'),knDim('radar_forecast_2.0','reference_time').catch(()=>null)]);
+ if(!now||Date.now()-now>30*60e3){knFail=Date.now();return null}
  const [x0,y0]=merc(KNB[0][0],KNB[0][1]),[x1,y1]=merc(KNB[1][0],KNB[1][1]),W=1000,H=Math.round(W*(y1-y0)/(x1-x0));
  const q=`&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image/png&TRANSPARENT=TRUE&CRS=EPSG:3857&STYLES=rainrate-blue-to-purple/nearest&BBOX=${x0},${y0},${x1},${y1}&WIDTH=${W}&HEIGHT=${H}`;
  const out=[];for(let k=11;k>=0;k--){const t=now-k*3e5;out.push({time:t,src:`${KNH}&DATASET=nl_rdr_data_rtcor_5m_1.0&LAYERS=precipitation_real_time${q}&TIME=${knIso(t)}`,rc:null,kn:1})}
- if(ref&&now-ref<=15*60e3)for(let k=1;k<=24;k++){const t=ref+k*3e5;if(t<=now)continue;out.push({time:t,src:`${KNH}&DATASET=radar_forecast_2.0&LAYERS=precipitation_nowcast${q}&TIME=${knIso(t)}&DIM_REFERENCE_TIME=${knIso(ref)}`,rc:null,kn:1,fc:1})}
+ if(ref&&now-ref<=15*60e3)for(let k=2;k<=24;k+=2){const t=ref+k*3e5;if(t<=now)continue;out.push({time:t,src:`${KNH}&DATASET=radar_forecast_2.0&LAYERS=precipitation_nowcast${q}&TIME=${knIso(t)}&DIM_REFERENCE_TIME=${knIso(ref)}`,rc:null,kn:1,fc:1})}
+ for(const f of out){const c=knCache.get(f.src);if(c)f.rc=c}
+ for(const [u,b] of knCache)if(!out.some(f=>f.src===u))knCache.delete(u);
  return out}
 // KNMI-legendakleuren (mm/u per klasse)
 const KNC=[[152,216,250,.12],[29,169,244,.35],[49,183,254,.75],[7,129,242,1.5],[2,104,198,3.5],[255,212,109,7.5],[254,172,49,15],[220,81,69,30],[185,73,238,60]];
@@ -915,16 +920,17 @@ function knSmooth(bm){const w=bm.width,h=bm.height,N=w*h,c0=document.createEleme
    let v;if(den>0)v=(L[j]*q0+L[j+1]*q1+L[j+w]*q2+L[j+w+1]*q3)/den;else{v=-9;for(let dy=-1;dy<=2;dy++)for(let dx=-1;dx<=2;dx++){const jj=j+dy*w+dx;if(jj>=0&&jj<N&&O[jj]&&L[jj]>v)v=L[jj]}if(v<-8)v=Math.log(.12)}
    const q=a[Math.max(0,Math.min(255,((v-l0)*k)|0))],i=(y*W+x)*4;o[i]=q[0];o[i+1]=q[1];o[i+2]=q[2];o[i+3]=Math.min(235,(ob-.4)*2350)}}
  g.putImageData(im,0,0);return c}
-async function brColor(f){if(f.busy)return f.busy;
+async function brColor(f){if(f.rc)return;if(f.busy)return f.busy;
  f.busy=(async()=>{try{
   const bl=await (await fetch(f.src,{cache:'force-cache'})).blob(),bm=await createImageBitmap(bl);
-  if(f.kn){const c=knSmooth(bm);const b2=await new Promise(r=>c.toBlob(r,'image/png'));f.rc=URL.createObjectURL(b2);return}
+  if(f.kn){const c=knSmooth(bm);const b2=await new Promise(r=>c.toBlob(r,'image/png'));f.rc=URL.createObjectURL(b2);knCache.set(f.src,f.rc);return}
   const c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;const g=c.getContext('2d');g.drawImage(bm,0,0);
   const im=g.getImageData(0,0,c.width,c.height),d=im.data;
   for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const k=((d[i]<<16)|(d[i+1]<<8)|d[i+2])+(f.kn?16777216:0);let v=brLUT.get(k);
    if(!v){v=nwColor(f.kn?knMM(d[i],d[i+1],d[i+2]):brMM(d[i],d[i+1],d[i+2]));brLUT.set(k,v)}d[i]=v[0];d[i+1]=v[1];d[i+2]=v[2];d[i+3]=235}
   g.putImageData(im,0,0);const b2=await new Promise(r=>c.toBlob(r,'image/png'));f.rc=URL.createObjectURL(b2);
- }catch(e){f.rc=f.src}})();return f.busy}
+ }catch(e){if(f.kn){f.rc='data:image/gif;base64,R0lGODlhAQABAAAAACw=';if(++knErr>=3&&!knFail){knFail=Date.now();knErr=0;loadFrames()}}else f.rc=f.src}})();return f.busy}
+let knErr=0;
 async function brPrep(fr){await new Promise(r=>setTimeout(r,0));const s=Math.max(0,fr.findIndex(f=>f.fc)-1);for(const f of [...fr.slice(s),...fr.slice(0,s)]){if(frames!==fr)break;await brColor(f)}}
 function play(){const tick=()=>{show(idx>=frames.length-1?0:idx+1);timer=setTimeout(tick,idx>=frames.length-1?1500:400)};timer=setTimeout(tick,400);$('play').textContent='❚❚'}
 function stop(){clearTimeout(timer);timer=null;$('play').textContent='▶'}
