@@ -83,6 +83,8 @@ h2 svg{width:15px;height:15px}
 .rbar{position:absolute;left:10px;right:10px;bottom:10px;height:auto;inset:auto 10px 10px 10px;display:flex;gap:10px;align-items:center;padding:6px 8px 6px 6px;border-radius:99px;background:rgba(10,15,30,.65);backdrop-filter:blur(10px);z-index:500}
 .rbar input{flex:1;accent-color:#fff}
 .rbar span{font-variant-numeric:tabular-nums;font-size:14px;white-space:nowrap;min-width:3.2em}
+.rbadge{position:absolute;top:10px;left:50%;transform:translateX(-50%);z-index:600;display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(10,15,30,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);font-size:12px;font-weight:600;white-space:nowrap;pointer-events:none}
+.rbadge i{width:8px;height:8px;border-radius:50%;background:#5ee39a;box-shadow:0 0 6px #5ee39a}.rbadge.alt i{background:#ffc04d;box-shadow:0 0 6px #ffc04d}.rbadge small{font-weight:500;opacity:.75}.rbadge[hidden]{display:none}
 .leg{position:absolute;inset:10px 10px auto auto;width:auto;height:auto;display:flex;flex-direction:column;gap:3px;padding:8px 10px;border-radius:12px;background:rgba(10,15,30,.65);font-size:11px;z-index:500;backdrop-filter:blur(8px)}
 .leg span{display:flex;align-items:center;gap:6px;white-space:nowrap}.leg i{width:18px;height:8px;border-radius:2px}
 @media(max-width:519px){.leg{display:none}}
@@ -228,7 +230,7 @@ footer a{color:inherit}
    <div class="radar" id="radar">
     <div id="rv"><div id="map" style="position:absolute;inset:0"></div>
      <div class="rbar"><button id="play" aria-label="Pauzeren">❚❚</button><input id="slide" type="range" min="0" max="0" value="0" aria-label="Tijdstip"><span id="rtime">–</span></div>
-     <div class="leg" id="leg"></div></div>
+     <div class="leg" id="leg"></div><div class="rbadge" id="rbadge" hidden></div></div>
    </div>
    <p class="sub" id="radarsrc" style="margin:8px 0 0"></p>
   </section>
@@ -841,19 +843,21 @@ function initMap(){map=L.map('map',{attributionControl:false,zoomSnap:.5,minZoom
  map.createPane('lightning');map.getPane('lightning').style.zIndex=640;map.getPane('lightning').style.pointerEvents='none';
  let lmT=0;map.on('moveend',()=>{clearTimeout(lmT);lmT=setTimeout(drawLightningMap,350)});
  setInterval(loadFrames,5*60e3)}
-async function loadFrames(){const m=rmode;let fr,bounds,op;
+async function loadFrames(){const m=rmode;let fr,bounds,op,src='Buienradar',alt=0;
  if(m==='br'){const r=await brFrames();if(!r){$('rtime').textContent='Geen beeld';return}fr=r;bounds=BRB;op=.85}
- else if(m==='fr'){const base=Math.floor((Date.now()-210e3)/3e5)*3e5,v=Math.floor(Date.now()/6e4);
+ else if(m==='fr'){src='Météo-France';const base=Math.floor((Date.now()-210e3)/3e5)*3e5,v=Math.floor(Date.now()/6e4);
   fr=Array.from({length:13},(_,i)=>({time:base-(12-i)*3e5,src:`https://www.meteo60.fr/radars/carte-mf-${i+1}.png?v=${v}`}));bounds=FRB;op=.75}
- else if(m==='rv'&&(fr=await knFrames().catch(()=>null))){bounds=KNB;op=.85;$('radarsrc').textContent=SRC.rv+LISRC}
- else if(m==='rv'&&(fr=await brFrames().catch(()=>null))){bounds=BRB;op=.85;$('radarsrc').textContent=SRC.brf+LISRC}
+ else if(m==='rv'&&(fr=await knFrames().catch(()=>null))){bounds=KNB;op=.85;src='KNMI';$('radarsrc').textContent=SRC.rv+LISRC}
+ else if(m==='rv'&&(fr=await brFrames().catch(()=>null))){bounds=BRB;op=.85;alt=1;$('radarsrc').textContent=SRC.brf+LISRC}
  else{ // terugval: Noodweer (beelden komen met ~10-25 min vertraging)
-  if(m==='rv')$('radarsrc').textContent=SRC.nw+LISRC;
+  if(m==='rv')$('radarsrc').textContent=SRC.nw+LISRC;src='Noodweer';alt=m==='rv';
   let t=Math.floor(Date.now()/3e5)*3e5,found=0;
   for(let k=0;k<12&&!found;k++,t-=3e5)if(await probe(nwUrl(t)))found=t;
   if(!found){$('rtime').textContent='Geen beeld';return}
   fr=Array.from({length:24},(_,i)=>({time:found-(23-i)*3e5,src:nwUrl(found-(23-i)*3e5)}));bounds=NWB;op=.85}
  if(m!==rmode)return;
+ {const obs=fr.filter(f=>!f.fc),lt=obs.length?obs[obs.length-1].time:null,b=$('rbadge');b.hidden=false;b.className='rbadge'+(alt?' alt':'');
+  b.innerHTML=`<i></i>${src}${lt?` <small>· beeld ${new Date(lt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</small>`:''}`}
  if(fr[0]&&fr[0].rc!==undefined){brPrep(fr)}else fr.forEach(f=>{const im=new Image();im.referrerPolicy='no-referrer';im.src=f.src});
  if(!overlay){overlay=L.imageOverlay('data:image/gif;base64,R0lGODlhAQABAAAAACw=',bounds,{opacity:op,interactive:false}).addTo(map);overlay.getElement().referrerPolicy='no-referrer'}
  overlay.setBounds(L.latLngBounds(bounds));overlay.setOpacity(op);
