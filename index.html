@@ -294,7 +294,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const OM='https://api.open-meteo.com/v1/forecast',NL='knmi_harmonie_arome_netherlands',FR='meteofrance_arome_france';
 const TZ='timezone=Europe%2FAmsterdam';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let place={name:'Bergen op Zoom',lat:51.4945,lon:4.2911};
+let place={name:'Middelburg',lat:51.4988,lon:3.6109};
 try{const s=JSON.parse(localStorage.getItem('weer-place'));if(s&&s.lat)place=s}catch(e){}
 
 /* ---------- helpers ---------- */
