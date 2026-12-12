@@ -21,11 +21,11 @@
    PICTURE: levende hemel met regen/sneeuw/sterren/wolken in canvas, grote dunne temperatuur
    COLOUR: hemelgradiënt per weertype; glas-kaarten; oranje HARMONIE, cyaan AROME
    TYPE: Sora 100–300 voor cijfers, Manrope voor tekst */
-:root{--g1:#0b1026;--g2:#2a2f5a;--glass:rgba(255,255,255,.11);--glass2:rgba(255,255,255,.18);--edge:rgba(255,255,255,.22);
- --ink:#fff;--mute:rgba(255,255,255,.68);--harm:#ff8a3d;--arome:#4fd1ff;--icon:#c79bff;--rain:#6cb8ff}
+:root{--g1:#0b1026;--g2:#2a2f5a;--glass:rgba(14,20,36,.34);--glass2:rgba(14,20,36,.46);--edge:rgba(255,255,255,.16);
+ --ink:#fff;--mute:rgba(255,255,255,.84);--harm:#ff8a3d;--arome:#4fd1ff;--icon:#c79bff;--rain:#6cb8ff}
 *{box-sizing:border-box;min-width:0}
 html{background:#0b1026}
-body{margin:0;color:var(--ink);text-shadow:0 1px 2px rgba(0,0,0,.18);font:16px/1.5 Manrope,system-ui,sans-serif;min-height:100vh;overflow-x:clip;
+body{margin:0;color:var(--ink);text-shadow:0 1px 3px rgba(0,0,0,.35);font:16px/1.5 Manrope,system-ui,sans-serif;min-height:100vh;overflow-x:clip;
  background:#0b1026}
 #bg{position:fixed;inset:0;z-index:0;background:linear-gradient(180deg,var(--g1) 0%,var(--g2) 100%);transition:background 1.2s}
 .tiles{display:grid;grid-template-columns:1fr 1fr;gap:14px;grid-column:span 12}
@@ -35,7 +35,7 @@ body{margin:0;color:var(--ink);text-shadow:0 1px 2px rgba(0,0,0,.18);font:16px/1
 #sky{position:fixed;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:1;transition:opacity .08s}
 .wrap{position:relative;z-index:2;max-width:1080px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 14px) max(4vw,14px) calc(env(safe-area-inset-bottom) + 30px)}
-.glass{background:var(--glass);border:1px solid var(--edge);border-radius:24px;backdrop-filter:blur(22px) saturate(140%);-webkit-backdrop-filter:blur(22px) saturate(140%);box-shadow:0 10px 40px rgba(0,0,0,.18)}
+.glass{background:var(--glass);border:1px solid var(--edge);border-radius:24px;backdrop-filter:blur(26px) saturate(150%) brightness(.92);-webkit-backdrop-filter:blur(26px) saturate(150%) brightness(.92);box-shadow:0 10px 40px rgba(0,0,0,.18)}
 /* search */
 .bar{display:flex;gap:8px;position:relative}
 .bar form{flex:1;display:flex}
@@ -662,7 +662,7 @@ function renderCmp(d,obs,v,hp){
   s+=`<circle cx="${X}" cy="${pts[i][1]}" r="${i?3:5}" fill="#fff"/><text x="${X}" y="${pts[i][1]-12}" text-anchor="middle" font-size="16" font-family="Sora" font-weight="300" fill="#fff">${tt[i]==null?'':Math.round(tt[i])+'°'}</text>`;
   if(pp[i]>=.05){const bh=Math.max(3,pp[i]/pmax*24);s+=`<rect x="${X-9}" y="${205-bh}" width="18" height="${bh}" rx="3" fill="var(--rain)" opacity=".85"/>`}
   s+=`<text x="${X}" y="221" text-anchor="middle" font-size="10.5" fill="var(--rain)" opacity=".85">${pp[i]>=.1?r1(pp[i])+' mm':''}</text>`;
-  const pc=hp?.p[t];if(pc!=null){const a=pc<10?.35:.5+.5*Math.min(1,pc/80);s+=`<text x="${X}" y="244" text-anchor="middle" font-size="${pc>=50?14:13}" font-weight="${pc>=50?700:500}" fill="${pc>=30?'#7cc4ff':'rgba(255,255,255,.75)'}" opacity="${a.toFixed(2)}">${pc}%</text>`}
+  const pc=hp?.p[t];if(pc!=null){const a=pc<10?.62:.75+.25*Math.min(1,pc/80);s+=`<text x="${X}" y="244" text-anchor="middle" font-size="${pc>=50?14:13}" font-weight="${pc>=50?700:500}" fill="${pc>=30?'#7cc4ff':'rgba(255,255,255,.75)'}" opacity="${a.toFixed(2)}">${pc}%</text>`}
  });
  $('hsvg').setAttribute('width',W);$('hsvg').setAttribute('viewBox',`0 0 ${W} ${H}`);$('hsvg').innerHTML=s;
  $('hsub').textContent=`Komende 24 uur · gemiddelde van 3 modellen${v?', lokaal gecorrigeerd':''}${obs?` en bijgesteld met meting ${obs.name}`:''}${hp?`. Percentage: kans op regen, uit ${hp.n} ${hp.src}-berekeningen`:''}`;
