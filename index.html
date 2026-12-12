@@ -1071,6 +1071,11 @@ $('loc').onclick=()=>{if(!navigator.geolocation)return showErr('Locatie niet bes
  navigator.geolocation.getCurrentPosition(async p=>{const lat=+p.coords.latitude.toFixed(4),lon=+p.coords.longitude.toFixed(4);setPlace({name:'Mijn locatie',lat,lon});const n=await placeName(lat,lon);if(n&&place.lat===lat&&place.lon===lon){place.name=n;$('place').textContent=n;try{localStorage.setItem('weer-place',JSON.stringify(place))}catch(e){}}},()=>showErr('Locatie geweigerd of niet beschikbaar (werkt alleen via https).'),{timeout:10000})};
 
 load();setInterval(load,10*60e3);
+/* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
+const APPV='2026-12-12a';
+async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
+ if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
+setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
 }
 </script>
 </body>
