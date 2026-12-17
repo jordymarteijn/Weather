@@ -773,12 +773,13 @@ const ymd=d=>d.toISOString().slice(0,10).replace(/-/g,'');
 async function verify(st){
  if(!st||!st.stationid)return null;
  const code=st.stationid-6000,today=new Date().toISOString().slice(0,10),ck='weer-verif-'+code;
- const c=lsGet(ck);if(c&&c.day===today)return c;
+ const c=lsGet(ck);if(c&&c.day===today&&c.rows?.some(r=>r.s))return c; // een mislukte vergelijking niet de hele dag vasthouden
  const obsJ=await j(`https://www.daggegevens.knmi.nl/klimatologie/daggegevens?start=${ymd(new Date(Date.now()-36*864e5))}&end=${ymd(new Date())}&vars=TX:TN:RH&stns=${code}&fmt=json`);
  const obs={};for(const o of obsJ||[])if(o.TX!=null&&o.TN!=null)obs[o.date.slice(0,10)]={tx:o.TX/10,tn:o.TN/10,rh:o.RH==null?null:Math.max(0,o.RH)/10};
  const days=Object.keys(obs).sort();if(days.length<7)return null;
  const base=`https://previous-runs-api.open-meteo.com/v1/forecast?latitude=${st.lat}&longitude=${st.lon}&past_days=37&forecast_days=0&timezone=GMT&hourly=temperature_2m_previous_day1,precipitation_previous_day1&models=`;
- const runs=await Promise.all(MODELS.map(([k])=>j(base+k).catch(()=>null)));
+ // per model ophalen; lukt 37 dagen niet, dan opnieuw met een kortere periode
+ const runs=await Promise.all(MODELS.map(([k])=>j(base+k).then(r=>r?.hourly?.temperature_2m_previous_day1?.some(v=>v!=null)?r:Promise.reject()).catch(()=>j(base.replace('past_days=37','past_days=15')+k)).catch(()=>null)));
  const fc=runs.map(r=>{const out={};if(!r)return out;const h=r.hourly,by={};h.time.forEach((t,i)=>{(by[t.slice(0,10)]??=[]).push(i)});
   for(const [d,ix] of Object.entries(by)){const T=ix.map(i=>h.temperature_2m_previous_day1[i]).filter(v=>v!=null),P=ix.map(i=>h.precipitation_previous_day1[i]).filter(v=>v!=null);
    if(T.length>=20)out[d]={max:Math.max(...T),min:Math.min(...T),rr:P.reduce((a,b)=>a+b,0)}}return out});
@@ -792,7 +793,7 @@ async function verify(st){
  const res={day:today,code,name:st.name,obs,
   bMax:last.length>=5?clamp(mean(last.map(e=>e.ex))):0,bMin:last.length>=5?clamp(mean(last.map(e=>e.en))):0,
   rows:[...MODELS.map(([,n],i)=>({n,s:score(d=>fc[i][d])})),{n:'Gemiddelde 3 modellen',s:score(meanF)},{n:'Jouw app, met lokale correctie',s:score(corrF),me:1}]};
- lsSet(ck,res);return res;
+ if(res.rows.some(r=>r.s))lsSet(ck,res);return res;
 }
 /* eigen logboek: elke dag de verwachting voor morgen bewaren */
 function logForecast(code,row){if(!code||!row)return;const k='weer-log-'+code,L=lsGet(k)||{};
@@ -805,12 +806,13 @@ function ownScore(v){const L=lsGet('weer-log-'+v.code)||{},ex=[],en=[];let hit=0
  return{n:ex.length,max:mean(ex),min:mean(en),rain:n?Math.round(hit/n*100):null,logged:Object.keys(L).length}}
 function renderVerif(v){const card=$('verifcard');if(!v){card.hidden=true;return}card.hidden=false;
  const f=x=>x==null?'–':'±'+r1(x)+'°';
- $('verifsub').textContent=`Verwachting van 1 dag vooruit, vergeleken met wat KNMI-station ${v.name} echt mat. Laatste ${v.rows.find(r=>r.s)?.s.n||0} dagen. Hoe lager de afwijking, hoe beter.`;
+ const ok=v.rows.some(r=>r.s);$('veriftab').parentElement.hidden=!ok;
+ $('verifsub').textContent=ok?`Verwachting van 1 dag vooruit, vergeleken met wat KNMI-station ${v.name} echt mat. Laatste ${v.rows.find(r=>r.s)?.s.n||0} dagen. Hoe lager de afwijking, hoe beter.`:`De oude modelverwachtingen (Open-Meteo) zijn nu niet op te halen, dus de vergelijking met KNMI-station ${v.name} lukt even niet. De app probeert het opnieuw bij de volgende keer laden.`;
  const best=Math.min(...v.rows.filter(r=>r.s).map(r=>r.s.max+r.s.min));
  $('veriftab').innerHTML=`<thead><tr><th>Bron</th><th>Max-temp</th><th>Min-temp</th><th>Regen goed</th></tr></thead><tbody>`+
   v.rows.filter(r=>r.s).map(r=>`<tr${r.me?' class="me"':''}><td>${esc(r.n)}${r.s.max+r.s.min===best?' <span class="best">beste</span>':''}</td><td>${f(r.s.max)}</td><td>${f(r.s.min)}</td><td>${r.s.rain==null?'–':r.s.rain+'%'}</td></tr>`).join('')+'</tbody>';
  const sgn=x=>x>0?`${r1(x)}° te warm`:`${r1(-x)}° te koud`;
- $('verifcorr').textContent=Math.abs(v.bMax)+Math.abs(v.bMin)<.3?'De modellen hebben hier geen duidelijke vaste afwijking, dus er is geen lokale correctie nodig.':
+ $('verifcorr').textContent=!ok?'':Math.abs(v.bMax)+Math.abs(v.bMin)<.3?'De modellen hebben hier geen duidelijke vaste afwijking, dus er is geen lokale correctie nodig.':
   `Lokale correctie actief: de modellen zitten hier de laatste twee weken overdag gemiddeld ${sgn(v.bMax)} en 's nachts ${sgn(v.bMin)}. Dat haalt de app er automatisch af.`;
  const o=ownScore(v);
  $('verifown').innerHTML=o.n?`<b>Zelf bijgehouden (${o.n} ${o.n===1?'dag':'dagen'}):</b> max ${f(o.max)}, min ${f(o.min)}${o.rain!=null?`, regen ${o.rain}% goed`:''}. Dit is de verwachting zoals jouw app hem de avond ervoor liet zien.`:
@@ -1300,7 +1302,7 @@ $('loc').onclick=()=>{if(!navigator.geolocation)return showErr('Locatie niet bes
 
 load();setInterval(load,10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-16b';
+const APPV='2026-12-17a';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
