@@ -640,14 +640,21 @@ function renderMain(d,obs,ensDays,v){
  const WS=obs&&obs.windspeed!=null?obs.windspeed*3.6:c.wind_speed_10m;
  const WG=obs&&obs.windgusts!=null?obs.windgusts*3.6:c.wind_gusts_10m;
  const WD=obs&&obs.winddirectiondegrees!=null?obs.winddirectiondegrees:c.wind_direction_10m;
- const obsCode=(()=>{if(!obs||!obs.weatherdescription)return null;const t=obs.weatherdescription.toLowerCase(),p=obs.precipitation||0;
+ // Buienradar zegt bij de stations vaak 'zwaar bewolkt' terwijl de zon gewoon schijnt: overdag de bewolking afleiden uit de gemeten zonkracht
+ const sunDesc=(()=>{if(!obs||obs.sunpower==null||!obs.weatherdescription)return null;if(/regen|bui|onweer|sneeuw|hagel|mist|motregen/i.test(obs.weatherdescription))return null;
+  const n=Math.floor((now-Date.UTC(new Date(now).getUTCFullYear(),0,0))/864e5),dec=-23.44*Math.cos(2*Math.PI/365*(n+10))*Math.PI/180,
+   hr=(now%864e5)/36e5+place.lon/15,H=(hr-12)*15*Math.PI/180,la=place.lat*Math.PI/180,
+   s=Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(H);if(s<Math.sin(8*Math.PI/180))return null;
+  const r=obs.sunpower/(1098*s*Math.exp(-0.059/s));return r>=.75?'Zonnig':r>=.45?'Licht bewolkt':r>=.2?'Half bewolkt':'Zwaar bewolkt'})();
+ const desc=sunDesc??obs?.weatherdescription;
+ const obsCode=(()=>{if(!desc)return null;const t=desc.toLowerCase(),p=obs.precipitation||0;
   if(/onweer/.test(t))return 95;if(/sneeuw|hagel/.test(t))return 73;if(/motregen/.test(t))return 53;
   if(/regen|bui/.test(t))return p>=2?63:61;if(/mist/.test(t))return 45;if(/zwaar bewolkt|geheel bewolkt/.test(t))return 3;
   if(/half bewolkt|licht bewolkt|wisselend/.test(t))return 2;if(/helder|onbewolkt|zonnig/.test(t))return 0;return null})();
  const skyCode=obsCode??c.weather_code,skyCloud=obsCode===3?Math.max(c.cloud_cover??90,90):obsCode===0?Math.min(c.cloud_cover??10,15):c.cloud_cover;
  setSky(skyCode,c.is_day,golden,WS,skyCloud,(now-rise)/(set-rise));
  $('temp').textContent=Math.round(T0)+'°';
- $('cond').textContent=(obs&&obs.weatherdescription)||WT[c.weather_code]||'';
+ $('cond').textContent=desc||WT[c.weather_code]||'';
  $('meas').textContent=obs?`Gemeten in ${obs.name} (${Math.round(obs.km)} km) om ${obs.timestamp.slice(11,16)}`:'Modelwaarde, geen meetstation in de buurt';
  $('hilo').textContent=`Max ${Math.round(Math.max(dd.temperature_2m_max[0],T0))}°  ·  Min ${Math.round(Math.min(dd.temperature_2m_min[0],T0))}°`;
  const b=bft(WS),wd=WD;
@@ -1302,7 +1309,7 @@ $('loc').onclick=()=>{if(!navigator.geolocation)return showErr('Locatie niet bes
 
 load();setInterval(load,10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-17a';
+const APPV='2026-12-17b';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
