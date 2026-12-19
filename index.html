@@ -88,6 +88,7 @@ h2 svg{width:15px;height:15px}
 .leg{position:absolute;inset:10px 10px auto auto;width:auto;height:auto;display:flex;flex-direction:column;gap:3px;padding:8px 10px;border-radius:12px;background:rgba(10,15,30,.65);font-size:11px;z-index:500;backdrop-filter:blur(8px)}
 .leg span{display:flex;align-items:center;gap:6px;white-space:nowrap}.leg i{width:18px;height:8px;border-radius:2px}
 @media(max-width:519px){.leg{display:none}}
+.leg[hidden]{display:none}
 .leaflet-container{background:#1a2233;font:inherit}
 /* tiles */
 .tile{padding:16px;min-height:150px;display:flex;flex-direction:column}
@@ -1323,7 +1324,7 @@ $('loc').onclick=()=>{if(!navigator.geolocation)return showErr('Locatie niet bes
 
 load();setInterval(load,10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-19a';
+const APPV='2026-12-19b';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
