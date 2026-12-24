@@ -1077,7 +1077,7 @@ function wkCut(bm,ir,t){const b0=bm||ir,W=b0.width,H=b0.height,c=document.create
   if(f<1){const v=q[i];a+=(1-f)*wkSS(92,165,v);l+=(1-f)*Math.min(245,165+(v-90)*.7)}
   d[i]=l;d[i+1]=l+2;d[i+2]=l+6;d[i+3]=a*245}
  g.putImageData(im,0,0);return c}
-let rainO=null;const BLANK='data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+let rainO=null;const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 function setBase(m){if(!map)return;map.getContainer().dataset.m=m;if(m!=='wk'&&rainO)rainO.setUrl(BLANK);if(m!=='rv')mfDraw(null)}
 /* ---------- Météo-France naast de KNMI-radar: ten zuidwesten van deze lijn (de Franse grens en het Kanaal) geldt de Franse radar ----------
    De beelden mogen niet worden uitgelezen, dus ze worden op een eigen canvas getekend; een kleurfilter zet ze om naar dezelfde schaal */
@@ -1485,7 +1485,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-24b';
+const APPV='2026-12-24c';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
