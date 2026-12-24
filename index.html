@@ -1004,8 +1004,8 @@ new ResizeObserver(drawRain).observe($('rainsvg'));
 let curR='rv',map=null,marker=null,frames=[],layers=[],idx=0,timer=null;
 const SRC={ br:'Radar van het afgelopen kwartier plus 2 uur verwachting per 5 minuten, via Buienradar. Omgezet naar dezelfde kleuren als de regenradar.',
  fr:'Radarbeelden van Météo-France via Météo60: afgelopen uur per 5 minuten. Alleen Frankrijk en de grensstreek.',
- rv:'Radar van het KNMI, met daarbuiten OPERA: de gezamenlijke radar van de Europese weerdiensten. De naad ligt op de Franse grens. Je ziet het afgelopen uur en daarna de KNMI-verwachting voor 2 uur ("verw."). Voor Frankrijk bestaat zo\'n radarverwachting niet: kijk daar naar "Neerslag komende 2 uur".',
- eu:'OPERA, de gezamenlijke radar van de Europese weerdiensten (waaronder Météo-France, DWD en KNMI): het afgelopen uur per 5 minuten. Hij toont de sterkste echo boven elke plek; lichte regen kan soms verdampen voordat hij de grond haalt.',
+ rv:'Radar van het KNMI, met daarbuiten OPERA: de gezamenlijke radar van de Europese weerdiensten. De naad ligt op de Franse grens. Je ziet het afgelopen uur en daarna de KNMI-verwachting voor 2 uur ("verw."). Buiten het KNMI-gebied rekent de app zelf 1 uur vooruit door de buien door te schuiven in de richting waarin ze trekken. Nieuwe of uitdovende buien ziet hij dan niet.',
+ eu:'OPERA, de gezamenlijke radar van de Europese weerdiensten (waaronder Météo-France, DWD en KNMI): het afgelopen uur per 5 minuten. Daarna rekent de app zelf 1 uur vooruit ("verw.") door de buien door te schuiven in de richting waarin ze trekken; nieuwe of uitdovende buien ziet hij dan niet. De radar toont de sterkste echo boven elke plek; lichte regen kan soms verdampen voordat hij de grond haalt.',
  brf:'De gratis KNMI-kaart is even overbelast. Nu: radar plus 2 uur verwachting van Buienradar (KNMI-radar), per 5 minuten.',
  wk:'De echte wolken van de afgelopen 2 uur, uit het beeld van de Meteosat-satelliet (EUMETSAT) geknipt en op een heldere kaart gelegd. Groen land of blauwe zee betekent: daar schijnt overdag de zon. Blauw en paars is regen op hetzelfde moment, van de KNMI-radar en daarbuiten van de Europese radar OPERA. Sneeuw in de Alpen en Pyreneeën kan overdag op bewolking lijken. \'s Nachts komt de bewolking uit infrarood; lage wolken en mist zijn dan minder goed te zien. Het nieuwste beeld loopt ongeveer 20 minuten achter.',
  wd:'Windverwachting per uur op 10 meter hoogte (KNMI HARMONIE en ECMWF via Open-Meteo). De lijntjes bewegen mee met de wind, de kleur is de windkracht in Beaufort.',
@@ -1051,12 +1051,12 @@ async function loadFrames(){if(rmode==='wd')return;const m=rmode,P=place;frAt=Da
  let eu=m==='rv'&&!knOK()&&inEU()?await euLatest():null;if(m!==rmode||P!==place)return;
  if(!eu&&m==='rv'&&!cover()&&!inFR())return noImg(m,'Buiten bereik van de radar');
  if(m==='br'){const r=await brFrames();if(!r)return noImg(m);fr=r;bounds=BRB;op=.85}
- else if(eu){src='OPERA Europa';fr=Array.from({length:13},(_,i)=>({time:eu-(12-i)*3e5,src:BLANK,rc:BLANK}));bounds=KNB;op=.9;$('radarsrc').textContent=SRC.eu+LISRC}
+ else if(eu){src='OPERA Europa';fr=euList(eu);bounds=KNB;op=.9;$('radarsrc').textContent=SRC.eu+LISRC}
  else if(m==='rv'&&inFR()&&farKN()){const base=Math.floor((Date.now()-210e3)/3e5)*3e5;src='Météo-France';fr=Array.from({length:13},(_,i)=>({time:base-(12-i)*3e5,src:BLANK,rc:BLANK}));bounds=KNB;op=.9;$('radarsrc').textContent=SRC.rv+LISRC}
  else if(m==='wk'){src='EUMETSAT';fr=await wkFrames().catch(()=>null);if(!fr)return noImg(m);bounds=WKB;op=1}
  else if(m==='rv'&&cover()!=='nw'&&(fr=await knFrames().catch(()=>null))){bounds=KNB;op=.9;src='KNMI';if(inFR()&&!knOK())fr=fr.filter(f=>!f.fc);$('radarsrc').textContent=SRC.rv+LISRC}
  else if(m==='rv'&&cover()!=='nw'&&(fr=await brFrames().catch(()=>null))){bounds=BRB;op=.85;alt=1;$('radarsrc').textContent=SRC.brf+LISRC}
- else if(m==='rv'&&inEU()&&(eu=await euLatest())){src='OPERA Europa';alt=1;fr=Array.from({length:13},(_,i)=>({time:eu-(12-i)*3e5,src:BLANK,rc:BLANK}));bounds=KNB;op=.9;$('radarsrc').textContent=SRC.eu+LISRC}
+ else if(m==='rv'&&inEU()&&(eu=await euLatest())){src='OPERA Europa';alt=1;fr=euList(eu);bounds=KNB;op=.9;$('radarsrc').textContent=SRC.eu+LISRC}
  else{ // terugval: Noodweer (beelden komen met ~10-25 min vertraging)
   const far=cover()==='nw';if(m==='rv')$('radarsrc').textContent=(far?'Deze plek ligt buiten het bereik van de KNMI-radar. Je ziet de gecombineerde radar van VMM, KNMI en DWD via Noodweer Benelux, van de afgelopen 2 uur.':SRC.nw)+LISRC;src='Noodweer';alt=m==='rv'&&!far;
   let t=Math.floor(Date.now()/3e5)*3e5,found=0;
@@ -1074,7 +1074,7 @@ async function loadFrames(){if(rmode==='wd')return;const m=rmode,P=place;frAt=Da
  const old=frames;frames=fr;if(m==='rv')MF.all=!!eu;setTimeout(()=>{const keep=new Set(fr.map(f=>f.rc));old.forEach(f=>{if(f.rc&&f.rc.startsWith('blob:')&&!f.wk&&!keep.has(f.rc))URL.revokeObjectURL(f.rc)})},3000);$('slide').max=fr.length-1;if(m==='rv'||m==='wk')euFill(fr,m);show(fr.some(f=>f.fc)?(fr.findIndex(f=>f.fc)-1+fr.length)%fr.length:fr.length-1);if(!timer)play()}
 function show(i){if(!frames.length)return;idx=i;const f=frames[i];
  if(rmode==='wd'){WD.hi=i;$('slide').value=i;$('rtime').textContent=new Date(f.time).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(i?' verw.':'');windBadge();return}
- if(f.rc!==undefined){if(rmode==='rv'&&RB.bounds){$('rbadge').innerHTML=f.fc?`<i></i>${f.kn?'KNMI':'Buienradar'}-verwachting`:RB.obs;mfClip(RB.bounds,!!f.mf&&!!mfImg(f.mf).ok);mfDraw(f.mf||null)}else{mfClip(null,false);if(f.wk){MF.all=!!f.nokn;mfClip(KNB,!!f.mf&&!!mfImg(f.mf).ok,rainO);mfDraw(f.mf||null)}}
+ if(f.rc!==undefined){if(rmode==='rv'&&RB.bounds){$('rbadge').innerHTML=f.fc?`<i></i>${f.eu?'OPERA doorgerekend':(f.kn?'KNMI':'Buienradar')+'-verwachting'+(f.mf?' + OPERA doorgerekend':'')}`:RB.obs;if(MF.all&&!f.mf)$('rbadge').innerHTML='<i></i>Beeld wordt geladen';mfClip(RB.bounds,!!f.mf&&!!mfImg(f.mf).ok);mfDraw(f.mf||null)}else{mfClip(null,false);if(f.wk){MF.all=!!f.nokn;mfClip(KNB,!!f.mf&&!!mfImg(f.mf).ok,rainO);mfDraw(f.mf||null)}}
  const put=()=>{overlay.setUrl(f.rc);if(f.wk&&rainO)rainO.setUrl(f.rain||BLANK)};if(f.rc)put();else{brColor(f).then(()=>{if(frames[idx]===f&&f.rc)put()})}}else{overlay.setUrl(f.src)}
  $('slide').value=i;$('rtime').textContent=new Date(f.time).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(f.fc?' verw.':'')}
 /* ---------- wolken: satellietbeeld EUMETSAT (MTG FCI), laatste 2 uur ---------- */
@@ -1116,6 +1116,7 @@ function mfTimes(){const base=Math.floor((Date.now()-210e3)/3e5)*3e5,v=Math.floo
    Een GeoTIFF met tegels van 512 px. Alleen de kop en het stuk West-Europa van de 2 km-laag worden opgehaald.
    Projectie: oppervlaktegetrouw (LAEA), middelpunt 55N 10O */
 const EUR=[[39.5,-10],[54.6,16]],EUZ=10,euCache=new Map(),euHd=new Map();let euFail=0,euLast=0,euLastAt=0;
+const euList=t=>[...Array.from({length:13},(_,i)=>({time:t-(12-i)*3e5,src:BLANK,rc:BLANK})),...[2,4,6,8,10,12].map(k=>({time:t+k*3e5,src:BLANK,rc:BLANK,fc:1,eu:1}))];
 const inEU=()=>place.lat>40&&place.lat<54.3&&place.lon>-9.5&&place.lon<15.5;
 const euUrl=t=>{const i=new Date(t).toISOString();return `https://s3.r1.cloud.eumetsat.int/openradar-24h/${i.slice(0,10).replace(/-/g,'/')}/OPERA/COMP/OPERA@${i.slice(0,16).replace(/[-:]/g,'')}@0@DBZH.tiff`};
 const euGet=async(t,a,b)=>{const r=await fetch(euUrl(t),{headers:{Range:`bytes=${a}-${b}`}});if(r.status!==206)throw r.status;return r.arrayBuffer()};
@@ -1130,11 +1131,16 @@ const euMap=(()=>{let G;return ()=>{if(G)return G;const W=1300,[x0,y0]=merc(...E
   for(let i=0;i<nx;i++){const l=((x0+i*S/W*(x1-x0))*180/20037508.34-10)*rd,B=Rq*Math.sqrt(2/(1+Math.sin(b1)*Math.sin(b)+Math.cos(b1)*Math.cos(b)*Math.cos(l)));
    C[j*nx+i]=(B*D*Math.cos(b)*Math.sin(l)+1950000)/2000-.5;Q[j*nx+i]=(2100000-B/D*(Math.cos(b1)*Math.sin(b)-Math.sin(b1)*Math.cos(b)*Math.cos(l)))/2000-.5-1024}}
  return G={W,H,S,nx,C,Q}}})();
-function euFrame(t){let c=euCache.get(t);if(typeof c==='string')return Promise.resolve(c);if(c)return c;
- c=(async()=>{const {of,ln}=await euHead(t),A=8,Z=14,buf=await euGet(t,of[A],of[Z]+ln[Z]-1),w=1536,h=1024,L=new Float32Array(w*h),O=new Float32Array(w*h),K=Math.LN10/16;
+/* rooster van 2 km als bytes (dBZ x 4, 0 = droog) */
+const euGr=new Map();
+function euGrid(t){let p=euGr.get(t);if(!p){p=(async()=>{const {of,ln}=await euHead(t),A=8,Z=14,buf=await euGet(t,of[A],of[Z]+ln[Z]-1),w=1536,D=new Uint8Array(w*1024);
   for(let k=A;k<=Z;k++){const cx=k%4,cy=(k>>2)-2;if(cx>2)continue;
    const F=new Float32Array(await new Response(new Blob([new Uint8Array(buf,of[k]-of[A],ln[k])]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer());
-   for(let y=0;y<512;y++){let p=(cy*512+y)*w+cx*512,s=y*1024;for(let x=0;x<512;x++,p++,s+=2){const z=F[s];if(z>=EUZ){L[p]=(Math.min(z,60)-23.01)*K;O[p]=1}}}}
+   for(let y=0;y<512;y++){let p=(cy*512+y)*w+cx*512,s=y*1024;for(let x=0;x<512;x++,p++,s+=2){const z=F[s];if(z>=EUZ)D[p]=Math.min(z,60)*4}}}
+  return D})();euGr.set(t,p);p.catch(()=>euGr.delete(t))}return p}
+function euFrame(t){let c=euCache.get(t);if(typeof c==='string')return Promise.resolve(c);if(c)return c;
+ c=euGrid(t).then(euDraw).then(u=>{euCache.set(t,u);return u});euCache.set(t,c);c.catch(()=>euCache.delete(t));return c}
+async function euDraw(D){const w=1536,h=1024,L=new Float32Array(w*h),O=new Float32Array(w*h),K=Math.LN10/16;for(let i=0;i<D.length;i++)if(D[i]){L[i]=(D[i]/4-23.01)*K;O[i]=1}
   await new Promise(r=>setTimeout(r,0));
   const B0=new Float32Array(w*h),B=new Float32Array(w*h);
   for(let y=1;y<h-1;y++)for(let x=1,j=y*w+1;x<w-1;x++,j++)if(O[j]||O[j-1]||O[j+1]||O[j-w]||O[j+w])B0[j]=O[j]*.6+(O[j-1]+O[j+1]+O[j-w]+O[j+w])*.1;
@@ -1146,8 +1152,30 @@ function euFrame(t){let c=euCache.get(t);if(typeof c==='string')return Promise.r
     const fx=X-xi,fy=Y-yi,w0=(1-fx)*(1-fy),w1=fx*(1-fy),w2=(1-fx)*fy,w3=fx*fy,ob=b0*w0+b1*w1+b2*w2+b3*w3;if(ob<.4)continue;
     const o0=O[j]*w0,o1=O[j+1]*w1,o2=O[j+w]*w2,o3=O[j+w+1]*w3,dn=o0+o1+o2+o3,v=dn>0?(L[j]*o0+L[j+1]*o1+L[j+w]*o2+L[j+w+1]*o3)/dn:l0,p=a[Math.max(0,Math.min(255,(v-l0)*k|0))],i=(y*W+x)*4;
     o[i]=p[0];o[i+1]=p[1];o[i+2]=p[2];o[i+3]=Math.min(235,(ob-.4)*1200)*Math.min(1,Y/25,x/40,(W-x)/40,(H-y)/40)}}
-  g.putImageData(im,0,0);const u=URL.createObjectURL(await new Promise(r=>cv.toBlob(r,'image/png')));euCache.set(t,u);return u})();
- euCache.set(t,c);c.catch(()=>euCache.delete(t));return c}
+  g.putImageData(im,0,0);return URL.createObjectURL(await new Promise(r=>cv.toBlob(r,'image/png')))}
+/* ---------- een uur vooruit: de buien doorschuiven in de richting waarin ze de laatste 45 minuten trokken ----------
+   Per blok wordt gezocht welke verschuiving het vorige beeld het best op het laatste legt (correlatie, eerst grof op 8 km, dan op 2 km).
+   Getoetst op 13 beginmomenten (23-24 dec 2026): op 15 t/m 60 minuten beter dan aannemen dat er niets verandert */
+const euPause=()=>new Promise(r=>setTimeout(r,0));
+async function euMotion(A,B,st){const w=1536,h=1024,W4=w/4,H4=h/4,S=48,m4=Math.ceil(st*5.2/4),N=[];
+ const down=D=>{const o=new Float32Array(W4*H4);for(let y=0;y<h;y++)for(let x=0,r=(y>>2)*W4,p=y*w;x<w;x++)o[r+(x>>2)]+=D[p+x];for(let i=0;i<o.length;i++)o[i]/=16;return o};
+ const ncc=(A,B,W,H,cx,cy,r,s,dx,dy)=>{let n=0,a=0,b=0,aa=0,bb=0,ab=0;for(let y=cy-r;y<=cy+r;y+=s){const y2=y-dy;if(y<0||y>=H||y2<0||y2>=H)continue;for(let x=cx-r;x<=cx+r;x+=s){const x2=x-dx;if(x<0||x>=W||x2<0||x2>=W)continue;const p=B[y*W+x],q=A[y2*W+x2];n++;a+=q;b+=p;aa+=q*q;bb+=p*p;ab+=q*p}}if(n<40)return -1;const va=aa-a*a/n,vb=bb-b*b/n;return va>16&&vb>16?(ab-a*b/n)/Math.sqrt(va*vb):-1};
+ const A4=down(A),B4=down(B),pk=(l,c,r)=>l==null||r==null?0:Math.max(-.5,Math.min(.5,(l-r)/(2*(l-2*c+r)||1)));
+ for(let cy=S/2;cy<h;cy+=S){await euPause();for(let cx=S/2;cx<w;cx+=S){const c4=cx/4,d4=cy/4;let wet=0;for(let y=d4-16;y<=d4+16;y+=2)for(let x=c4-16;x<=c4+16;x+=2)if(y>=0&&x>=0&&y<H4&&x<W4&&B4[y*W4+x]>4)wet++;if(wet<8)continue;
+  let b=-1,bx=0,by=0;for(let dy=-m4;dy<=m4;dy++)for(let dx=-m4;dx<=m4;dx++){const c=ncc(A4,B4,W4,H4,c4,d4,16,2,dx,dy);if(c>b){b=c;bx=dx;by=dy}}if(b<.25)continue;
+  const C={};let q=-1,qx=0,qy=0;for(let dy=by*4-4;dy<=by*4+4;dy++)for(let dx=bx*4-4;dx<=bx*4+4;dx++){const c=ncc(A,B,w,h,cx,cy,56,4,dx,dy);C[dx+','+dy]=c;if(c>q){q=c;qx=dx;qy=dy}}if(q<.3)continue;
+  N.push({x:cx,y:cy,u:(qx+pk(C[(qx-1)+','+qy],q,C[(qx+1)+','+qy]))/st,v:(qy+pk(C[qx+','+(qy-1)],q,C[qx+','+(qy+1)]))/st,q:q*q*Math.min(1,wet/40)})}}
+ const ok=N.filter(a=>{let s=0,U=0,V=0;for(const b of N){if(a===b)continue;const d=((a.x-b.x)**2+(a.y-b.y)**2)/22500;if(d>6)continue;const g=b.q*Math.exp(-d);s+=g;U+=g*b.u;V+=g*b.v}return s<.05||Math.hypot(a.u-U/s,a.v-V/s)<1.6});
+ if(ok.length<3)return null;let mu=0,mv=0,ms=0;for(const b of ok){mu+=b.u*b.q;mv+=b.v*b.q;ms+=b.q}mu/=ms;mv/=ms;
+ const gx=w/32+1,gy=h/32+1,U=new Float32Array(gx*gy),V=new Float32Array(gx*gy);
+ for(let j=0;j<gy;j++)for(let i=0;i<gx;i++){let s=.02,a=mu*.02,c=mv*.02;for(const b of ok){const g=b.q*Math.exp(-((b.x-i*32)**2+(b.y-j*32)**2)/9800);s+=g;a+=g*b.u;c+=g*b.v}U[j*gx+i]=a/s;V[j*gx+i]=c/s}
+ return {U,V,gx}}
+function euShift(D,M,k){const w=1536,h=1024,o=new Uint8Array(w*h),{U,V,gx}=M,f=(F,x,y)=>{x=Math.max(0,Math.min(w-1,x))/32;y=Math.max(0,Math.min(h-1,y))/32;const i=x|0,j=y|0,a=x-i,b=y-j,p=j*gx+i;return (F[p]*(1-a)+F[p+1]*a)*(1-b)+(F[p+gx]*(1-a)+F[p+gx+1]*a)*b};
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){const mx=x-f(U,x,y)*k/2,my=y-f(V,x,y)*k/2,sx=Math.round(x-f(U,mx,my)*k),sy=Math.round(y-f(V,mx,my)*k);if(sx>=0&&sy>=0&&sx<w&&sy<h)o[y*w+x]=D[sy*w+sx]}return o}
+const euNw={t:0,m:null,u:new Map()};
+async function euNow(last,k){if(euNw.t!==last){const old=[...euNw.u.values()];euNw.t=last;euNw.u=new Map();setTimeout(()=>old.forEach(u=>{MF.im.delete(u);URL.revokeObjectURL(u)}),2e4);
+  euNw.m=Promise.all([euGrid(last-45*6e4),euGrid(last)]).then(([a,b])=>euMotion(a,b,9)).catch(()=>null)}
+ if(euNw.u.has(k))return euNw.u.get(k);const m=await euNw.m;if(!m||euNw.t!==last)return null;const D=await euGrid(last);await euPause();const u=await euDraw(euShift(D,m,k));if(euNw.t!==last){URL.revokeObjectURL(u);return null}euNw.u.set(k,u);return u}
 /* pas ophalen als er echt iets buiten het KNMI-gebied in beeld is (scheelt data) */
 function euSeen(){if(MF.all||!map||MF.seen)return true;const b=map.getBounds();let n=0;for(let i=0;i<5;i++)for(let k=0;k<5;k++){const la=b.getSouth()+(i+.5)/5*(b.getNorth()-b.getSouth()),lo=b.getWest()+(k+.5)/5*(b.getEast()-b.getWest());
   let y=null;for(let q=1;q<MFL.length-2;q++)if(lo>=MFL[q][0]&&lo<=MFL[q+1][0])y=MFL[q][1]+(MFL[q+1][1]-MFL[q][1])*(lo-MFL[q][0])/((MFL[q+1][0]-MFL[q][0])||1);if(lo<0||lo>10.85||y!=null&&la<y)n++}return n>=2}
@@ -1156,6 +1184,9 @@ async function euFill(fr,m){if(!euSeen()||fr.eu)return;fr.eu=1;MF.seen=true;cons
  euLab(fr,m,'OPERA');const keep=new Set();
  for(const f of [...fr].reverse()){if(f.fc)continue;const t=Math.min(Math.round(f.time/3e5)*3e5,last);if(f.time-t>13*6e4)continue;keep.add(t);if(f.mf&&f.mf===euCache.get(t))continue;
   try{const u=await euFrame(t);if(frames!==fr)return;const im=mfImg(u);if(im.decode)await im.decode().catch(()=>{});f.mf=u;if(frames[idx]===f)show(idx)}catch(e){}}
+ for(const f of fr){if(!f.fc)continue;const k=Math.round((f.time-last)/6e5)*2;if(k<2||k>12)continue;try{const u=await euNow(last,k);if(frames!==fr)return;if(!u)break;const im=mfImg(u);if(im.decode)await im.decode().catch(()=>{});f.mf=u;if(frames[idx]===f)show(idx)}catch(e){}}
+ if(MF.all&&fr.some(f=>f.eu&&!f.mf)&&frames===fr){const n=fr.filter(f=>!f.eu||f.mf);frames=n;n.eu=1;$('slide').max=n.length-1;if(idx>=n.length)show(n.length-1)}
+ for(const t of euGr.keys())if(t<last-50*6e4)euGr.delete(t);
  for(const [t,u] of euCache)if(!keep.has(t)&&typeof u==='string'&&t<last-3*36e5){euCache.delete(t);MF.im.delete(u);URL.revokeObjectURL(u)}
  for(const k of euHd.keys())if(k<last-3*36e5)euHd.delete(k);
  for(const k of MF.im.keys())if(!k.startsWith('blob:'))MF.im.delete(k)}
@@ -1244,7 +1275,7 @@ async function brColor(f){if(f.rc)return;if(f.wk)return wkPrep(f);if(f.busy)retu
  }catch(e){if(f.kn){f.rc=BLANK;if(++knErr>=3&&!knFail){knFail=Date.now();knErr=0;loadFrames()}}else f.rc=f.src}})();return f.busy}
 let knErr=0;
 async function brPrep(fr){await new Promise(r=>setTimeout(r,0));if(fr[0].wk){for(const f of [...fr].reverse()){if(frames!==fr)return;await brColor(f)}return}const s=Math.max(0,fr.findIndex(f=>f.fc)-1);for(const f of [...fr.slice(s),...fr.slice(0,s)]){if(frames!==fr)break;await brColor(f)}}
-function play(){const tick=()=>{show(idx>=frames.length-1?0:idx+1);timer=setTimeout(tick,rmode==='wd'?1600:idx>=frames.length-1?1500:400)};timer=setTimeout(tick,rmode==='wd'?1600:400);$('play').textContent='❚❚'}
+function play(){const tick=()=>{let n=idx>=frames.length-1?0:idx+1;if(rmode==='rv'&&MF.all)for(let k=0;k<frames.length&&!frames[n].mf;k++)n=(n+1)%frames.length;show(n);timer=setTimeout(tick,rmode==='wd'?1600:idx>=frames.length-1?1500:400)};timer=setTimeout(tick,rmode==='wd'?1600:400);$('play').textContent='❚❚'}
 function stop(){clearTimeout(timer);timer=null;$('play').textContent='▶'}
 $('play').onclick=()=>timer?stop():play();$('slide').oninput=e=>{stop();show(+e.target.value)};
 
@@ -1560,7 +1591,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-24e';
+const APPV='2026-12-24f';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
