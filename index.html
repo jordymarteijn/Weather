@@ -191,6 +191,7 @@ footer a{color:inherit}
 .bar input,button{background:var(--card)}
 .bar input{min-height:44px;padding:9px 18px}
 .bar button{padding:0;width:44px;display:grid;place-items:center}
+#sug button{display:block;width:100%;min-height:46px;padding:11px 14px;text-align:left;font-size:16px;line-height:1.4;background:none;border:0;border-radius:14px;backdrop-filter:none;-webkit-backdrop-filter:none}#sug button:active{background:rgba(255,255,255,.14)}
 h2{font-size:14px;font-weight:600;color:var(--mute);letter-spacing:0;min-height:24px;margin:0 0 6px}h2 svg{width:16px;height:16px;flex:none}
 .ib{margin-left:auto;min-width:0;min-height:0;width:22px;height:22px;padding:0;border-radius:50%;border:1.5px solid rgba(255,255,255,.4);background:none;backdrop-filter:none;-webkit-backdrop-filter:none;font:600 12px/1 Manrope,sans-serif;color:var(--mute);position:relative;flex:none}
 .ib::after{content:'';position:absolute;inset:-12px}.ib[aria-expanded=true]{background:#fff;color:#0b1026;border-color:#fff}
@@ -1001,7 +1002,7 @@ const SRC={ br:'Radar van het afgelopen kwartier plus 2 uur verwachting per 5 mi
  fr:'Radarbeelden van Météo-France via Météo60: afgelopen uur per 5 minuten. Alleen Frankrijk en de grensstreek.',
  rv:'Twee echte radars op één kaart: het KNMI voor Nederland, België, Duitsland en de Noordzee, en Météo-France (via Météo60) voor Frankrijk en het Kanaal. De naad ligt op de Franse grens. Je ziet het afgelopen uur en daarna de KNMI-verwachting voor 2 uur ("verw."). Voor Frankrijk bestaat zo\'n radarverwachting niet: kijk daar naar "Neerslag komende 2 uur".',
  brf:'De gratis KNMI-kaart is even overbelast. Nu: radar plus 2 uur verwachting van Buienradar (KNMI-radar), per 5 minuten.',
- wk:'De echte wolken van de afgelopen 2 uur, uit het beeld van de Meteosat-satelliet (EUMETSAT) geknipt en op een heldere kaart gelegd. Groen land of blauwe zee betekent: daar schijnt overdag de zon. Blauw en paars is regen van de KNMI-radar op hetzelfde moment. \'s Nachts komt de bewolking uit infrarood; lage wolken en mist zijn dan minder goed te zien. Het nieuwste beeld loopt ongeveer 20 minuten achter.',
+ wk:'De echte wolken van de afgelopen 2 uur, uit het beeld van de Meteosat-satelliet (EUMETSAT) geknipt en op een heldere kaart gelegd. Groen land of blauwe zee betekent: daar schijnt overdag de zon. Blauw en paars is regen op hetzelfde moment, van de KNMI-radar en in Frankrijk van Météo-France (die gaat maar 1 uur terug). Sneeuw in de Alpen en Pyreneeën kan overdag op bewolking lijken. \'s Nachts komt de bewolking uit infrarood; lage wolken en mist zijn dan minder goed te zien. Het nieuwste beeld loopt ongeveer 20 minuten achter.',
  wd:'Windverwachting per uur op 10 meter hoogte (KNMI HARMONIE en ECMWF via Open-Meteo). De lijntjes bewegen mee met de wind, de kleur is de windkracht in Beaufort.',
  nw:'KNMI en Buienradar niet bereikbaar: radarcomposiet van VMM, KNMI en DWD via Noodweer Benelux, afgelopen 2 uur per 5 minuten.'};
 function setRadar(r,refresh){curR=r;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));
@@ -1050,20 +1051,20 @@ async function loadFrames(){if(rmode==='wd')return;const m=rmode;if(m==='rv'&&!c
   if(!found)return noImg(m)
   fr=Array.from({length:24},(_,i)=>({time:found-(23-i)*3e5,src:nwUrl(found-(23-i)*3e5)}));bounds=NWB;op=.85}
  if(m!==rmode)return;
- if(m==='rv'){const u=mfTimes();fr.forEach(f=>{f.mf=f.fc?null:u(f.time);if(f.mf)mfImg(f.mf)});const keep=new Set(fr.map(f=>f.mf));for(const k of MF.im.keys())if(!keep.has(k))MF.im.delete(k);if(src!=='Météo-France')src+=' + Météo-France'}
+ if(m==='rv'||m==='wk'){const u=mfTimes();fr.forEach(f=>{f.mf=f.fc?null:u(f.time);if(f.mf)mfImg(f.mf)});const keep=new Set(fr.map(f=>f.mf));for(const k of MF.im.keys())if(!keep.has(k))MF.im.delete(k);if(m==='rv'&&src!=='Météo-France')src+=' + Météo-France'}
  {const obs=fr.filter(f=>!f.fc),lt=obs.length?obs[obs.length-1].time:null,b=$('rbadge');b.hidden=false;b.className='rbadge'+(alt?' alt':'');
   RB.obs=b.innerHTML=`<i></i>${src}${lt?` <small>· beeld ${new Date(lt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})}</small>`:''}`}
  if(fr[0]&&fr[0].rc!==undefined){brPrep(fr)}else fr.forEach(f=>{const im=new Image();im.referrerPolicy='no-referrer';im.src=f.src});
- if(!overlay){overlay=L.imageOverlay('data:image/gif;base64,R0lGODlhAQABAAAAACw=',bounds,{opacity:op,interactive:false}).addTo(map);overlay.getElement().referrerPolicy='no-referrer'}
+ if(!overlay){overlay=L.imageOverlay(BLANK,bounds,{opacity:op,interactive:false}).addTo(map);overlay.getElement().referrerPolicy='no-referrer'}
  overlay.setBounds(L.latLngBounds(bounds));overlay.setOpacity(op);RB.bounds=bounds;
  const old=frames;frames=fr;setTimeout(()=>{const keep=new Set(fr.map(f=>f.rc));old.forEach(f=>{if(f.rc&&f.rc.startsWith('blob:')&&!f.wk&&!keep.has(f.rc))URL.revokeObjectURL(f.rc)})},3000);$('slide').max=fr.length-1;show(fr.some(f=>f.fc)?(fr.findIndex(f=>f.fc)-1+fr.length)%fr.length:fr.length-1);if(!timer)play()}
 function show(i){if(!frames.length)return;idx=i;const f=frames[i];
  if(rmode==='wd'){WD.hi=i;$('slide').value=i;$('rtime').textContent=new Date(f.time).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(i?' verw.':'');windBadge();return}
- if(f.rc!==undefined){if(rmode==='rv'&&RB.bounds){$('rbadge').innerHTML=f.fc?`<i></i>${f.kn?'KNMI':'Buienradar'}-verwachting`:RB.obs;mfClip(RB.bounds,!!f.mf&&!mfImg(f.mf).bad);mfDraw(f.mf||null)}else mfClip(null,false);
+ if(f.rc!==undefined){if(rmode==='rv'&&RB.bounds){$('rbadge').innerHTML=f.fc?`<i></i>${f.kn?'KNMI':'Buienradar'}-verwachting`:RB.obs;mfClip(RB.bounds,!!f.mf&&!mfImg(f.mf).bad);mfDraw(f.mf||null)}else{mfClip(null,false);if(f.wk){mfClip(KNB,!!f.mf&&!mfImg(f.mf).bad,rainO);mfDraw(f.mf||null)}}
  const put=()=>{overlay.setUrl(f.rc);if(f.wk&&rainO)rainO.setUrl(f.rain||BLANK)};if(f.rc)put();else{brColor(f).then(()=>{if(frames[idx]===f&&f.rc)put()})}}else{overlay.setUrl(f.src)}
  $('slide').value=i;$('rtime').textContent=new Date(f.time).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(f.fc?' verw.':'')}
 /* ---------- wolken: satellietbeeld EUMETSAT (MTG FCI), laatste 2 uur ---------- */
-const WKB=[[47,-3],[56.5,12]],WKL='mtg_fd:rgb_geocolour';
+const WKB=[[40.5,-7],[57,13]],WKL='mtg_fd:rgb_geocolour';
 /* alleen de wolken uit het satellietbeeld knippen. Overdag steken ze in het blauwe kanaal af tegen land en zee; 's nachts
    komt de bewolking uit infrarood (dat ziet geen stadslichten). Per kolom vloeit dat over met de zonshoogte */
 const wkSS=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
@@ -1071,11 +1072,11 @@ function wkDay(t,lon){const n=Math.floor((t-Date.UTC(new Date(t).getUTCFullYear(
  return wkSS(.05,.16,Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(u))}
 function wkCut(bm,ir,t){const b0=bm||ir,W=b0.width,H=b0.height,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
  let q=null;if(ir){g.drawImage(ir,0,0,W,H);q=g.getImageData(0,0,W,H).data}if(bm)g.drawImage(bm,0,0);
- const im=g.getImageData(0,0,W,H),d=im.data,D=Array.from({length:W},(_,x)=>!q?1:!bm?0:wkDay(t,-3+15*x/W));
+ const im=g.getImageData(0,0,W,H),d=im.data,D=Array.from({length:W},(_,x)=>!q?1:!bm?0:wkDay(t,WKB[0][1]+(WKB[1][1]-WKB[0][1])*x/W));
  for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i+=4){const f=D[x];let a=0,l=0;
   if(f>0){const r=d[i],b=d[i+2],v=Math.max(0,b-Math.max(0,r-b)*.8);a+=f*wkSS(92,178,v);l+=f*Math.min(255,150+(v-92)*.85)}
   if(f<1){const v=q[i];a+=(1-f)*wkSS(92,165,v);l+=(1-f)*Math.min(245,165+(v-90)*.7)}
-  d[i]=l;d[i+1]=l+2;d[i+2]=l+6;d[i+3]=a*245}
+  d[i]=l;d[i+1]=l+2;d[i+2]=l+6;d[i+3]=a*245*Math.min(1,x/50,y/50,(W-1-x)/50,(H-1-y)/50)}
  g.putImageData(im,0,0);return c}
 let rainO=null;const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 function setBase(m){if(!map)return;map.getContainer().dataset.m=m;if(m!=='wk'&&rainO)rainO.setUrl(BLANK);if(m!=='rv')mfDraw(null)}
@@ -1085,25 +1086,25 @@ const MFL=[[0,54.2],[0,51],[1.6,51],[2.5,51.12],[2.9,50.72],[3.3,50.45],[4.2,49.
 const MF={cv:null,cx:null,im:new Map(),cur:null};
 function mfInit(){const c=MF.cv=document.createElement('canvas');c.style.cssText='position:absolute;left:0;top:0;filter:url(#mfkleur);opacity:.9';map.createPane('mf').appendChild(c);map.getPane('mf').style.cssText+=';z-index:421;pointer-events:none';MF.cx=c.getContext('2d');
  map.on('move zoomend resize',()=>mfDraw(MF.cur));map.on('zoomstart',()=>{c.style.visibility='hidden'});map.on('zoomend',()=>{c.style.visibility=''})}
-function mfImg(u){let im=MF.im.get(u);if(!im){im=new Image();im.referrerPolicy='no-referrer';im.onload=()=>{im.ok=1;if(MF.cur===u)mfDraw(u)};im.onerror=()=>{im.bad=1;if(overlay)overlay.getElement().style.clipPath=''};im.src=u;MF.im.set(u,im)}return im}
+function mfImg(u){let im=MF.im.get(u);if(!im){im=new Image();im.referrerPolicy='no-referrer';im.onload=()=>{im.ok=1;if(MF.cur===u)mfDraw(u)};im.onerror=()=>{im.bad=1;for(const o of [overlay,rainO])if(o)o.getElement().style.clipPath=''};im.src=u;MF.im.set(u,im)}return im}
 function mfDraw(u){MF.cur=u;const c=MF.cv;if(!c)return;const s=map.getSize(),d=Math.min(2,devicePixelRatio||1),g=MF.cx;
  if(c.width!==s.x*d||c.height!==s.y*d){c.width=s.x*d;c.height=s.y*d;c.style.width=s.x+'px';c.style.height=s.y+'px'}
  g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,s.x,s.y);L.DomUtil.setPosition(c,map.containerPointToLayerPoint([0,0]));if(!u)return;const im=mfImg(u);if(!im.ok)return;
  const P=(la,lo)=>map.latLngToContainerPoint([la,lo]),a=P(FRB[1][0],FRB[0][1]),b=P(FRB[0][0],FRB[1][1]);
  g.save();g.beginPath();[[-13,54.2],...MFL,[17,38],[-13,38]].forEach(([lo,la],i)=>{const q=P(la,lo);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.closePath();g.clip();g.drawImage(im,a.x,a.y,b.x-a.x,b.y-a.y);g.restore()}
 // de KNMI-kaart juist aan de andere kant van dezelfde lijn afknippen
-function mfClip(bounds,on){const el=overlay?.getElement();if(!el)return;if(!on){el.style.clipPath='';return}
+function mfClip(bounds,on,o=overlay){const el=o?.getElement();if(!el)return;if(!on){el.style.clipPath='';return}
  const [x0,y0]=merc(bounds[0][0],bounds[0][1]),[x1,y1]=merc(bounds[1][0],bounds[1][1]);
  el.style.clipPath='polygon('+[...MFL.slice(1),[17,57],[-3,57],[-3,51]].map(([lo,la])=>{const [x,y]=merc(la,lo);return ((x-x0)/(x1-x0)*100).toFixed(2)+'% '+((y1-y)/(y1-y0)*100).toFixed(2)+'%'}).join(',')+')'}
 function mfTimes(){const base=Math.floor((Date.now()-210e3)/3e5)*3e5,v=Math.floor(Date.now()/3e5);return t=>{const i=12-Math.round((base-t)/3e5);return i<-1||i>14?null:`https://www.meteo60.fr/radars/carte-mf-${Math.max(0,Math.min(12,i))+1}.png?v=${v}`}}
 const wkCache=new Map();
 async function wkPrep(f){if(f.rc)return;if(f.busy)return f.busy;const grab=async u=>createImageBitmap(await (await fetch(u)).blob()),url=c=>new Promise(r=>c.toBlob(b=>r(URL.createObjectURL(b)),'image/png'));
- f.busy=(async()=>{try{const e=wkDay(f.time,-3),w=wkDay(f.time,12),[bm,ir,rb]=await Promise.all([e||w?grab(f.src):null,e<1||w<1?grab(f.src.replace('rgb_geocolour','ir105_hrfi')):null,f.rsrc?grab(f.rsrc).catch(()=>null):null]);
+ f.busy=(async()=>{try{const e=wkDay(f.time,WKB[0][1]),w=wkDay(f.time,WKB[1][1]),[bm,ir,rb]=await Promise.all([e||w?grab(f.src):null,e<1||w<1?grab(f.src.replace('rgb_geocolour','ir105_hrfi')):null,f.rsrc?grab(f.rsrc).catch(()=>null):null]);
   f.rain=rb?await url(knSmooth(rb)):BLANK;f.rc=await url(wkCut(bm,ir,f.time));wkCache.set(f.src,[f.rc,f.rain])}catch(e){f.bad=(f.bad||0)+1;if(f.bad<3)f.busy=null}})();return f.busy}
 async function wkFrames(){const [ws,ly]=WKL.split(':');
  const x=await (await fetch(`https://view.eumetsat.int/geoserver/${ws}/${ly}/wms?service=WMS&request=GetCapabilities&version=1.3.0`,{cache:'no-store'})).text();
  const m=x.match(/<Dimension name="time"[^>]*default="([^"]+)"/i);const last=m?Date.parse(m[1]):NaN;if(!isFinite(last))return null;
- const [x0,y0]=merc(WKB[0][0],WKB[0][1]),[x1,y1]=merc(WKB[1][0],WKB[1][1]),W=1200,H=Math.round(W*(y1-y0)/(x1-x0));
+ const [x0,y0]=merc(WKB[0][0],WKB[0][1]),[x1,y1]=merc(WKB[1][0],WKB[1][1]),W=1400,H=Math.round(W*(y1-y0)/(x1-x0));
  const q=`https://view.eumetsat.int/geoserver/${ws}/wms?service=WMS&version=1.3.0&request=GetMap&layers=${WKL}&styles=&format=image/jpeg&crs=EPSG:3857&bbox=${x0},${y0},${x1},${y1}&width=${W}&height=${H}`;
  const [a0,b0]=merc(KNB[0][0],KNB[0][1]),[a1,b1]=merc(KNB[1][0],KNB[1][1]),w=1000,rq=`${KNH}&DATASET=nl_rdr_data_rtcor_5m_1.0&LAYERS=precipitation_real_time&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image/png&TRANSPARENT=TRUE&CRS=EPSG:3857&STYLES=rainrate-blue-to-purple/nearest&BBOX=${a0},${b0},${a1},${b1}&WIDTH=${w}&HEIGHT=${Math.round(w*(b1-b0)/(a1-a0))}&TIME=`;
  const out=Array.from({length:13},(_,i)=>{const t=last-(12-i)*6e5,src=q+'&time='+knIso(t),c=wkCache.get(src)||[];return {time:t,src,rsrc:rq+knIso(t),wk:1,rc:c[0]||null,rain:c[1]}});
@@ -1177,7 +1178,7 @@ async function brColor(f){if(f.rc)return;if(f.wk)return wkPrep(f);if(f.busy)retu
   for(let i=0;i<d.length;i+=4){if(!d[i+3])continue;const k=((d[i]<<16)|(d[i+1]<<8)|d[i+2])+(f.kn?16777216:0);let v=brLUT.get(k);
    if(!v){v=nwColor(f.kn?knMM(d[i],d[i+1],d[i+2]):brMM(d[i],d[i+1],d[i+2]));brLUT.set(k,v)}d[i]=v[0];d[i+1]=v[1];d[i+2]=v[2];d[i+3]=235}
   g.putImageData(im,0,0);const b2=await new Promise(r=>c.toBlob(r,'image/png'));f.rc=URL.createObjectURL(b2);
- }catch(e){if(f.kn){f.rc='data:image/gif;base64,R0lGODlhAQABAAAAACw=';if(++knErr>=3&&!knFail){knFail=Date.now();knErr=0;loadFrames()}}else f.rc=f.src}})();return f.busy}
+ }catch(e){if(f.kn){f.rc=BLANK;if(++knErr>=3&&!knFail){knFail=Date.now();knErr=0;loadFrames()}}else f.rc=f.src}})();return f.busy}
 let knErr=0;
 async function brPrep(fr){await new Promise(r=>setTimeout(r,0));if(fr[0].wk){for(const f of [...fr].reverse()){if(frames!==fr)return;await brColor(f)}return}const s=Math.max(0,fr.findIndex(f=>f.fc)-1);for(const f of [...fr.slice(s),...fr.slice(0,s)]){if(frames!==fr)break;await brColor(f)}}
 function play(){const tick=()=>{show(idx>=frames.length-1?0:idx+1);timer=setTimeout(tick,rmode==='wd'?1600:idx>=frames.length-1?1500:400)};timer=setTimeout(tick,rmode==='wd'?1600:400);$('play').textContent='❚❚'}
@@ -1485,7 +1486,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-24c';
+const APPV='2026-12-24d';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
