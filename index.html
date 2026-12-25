@@ -1075,7 +1075,7 @@ async function loadFrames(){if(rmode==='wd')return;const m=rmode,P=place;frAt=Da
 function show(i){if(!frames.length)return;idx=i;const f=frames[i];
  if(rmode==='wd'){WD.hi=i;$('slide').value=i;$('rtime').textContent=new Date(f.time).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(i?' verw.':'');windBadge();return}
  if(f.rc!==undefined){if(rmode==='rv'&&RB.bounds){$('rbadge').innerHTML=f.fc?`<i></i>${f.eu?'OPERA doorgerekend':(f.kn?'KNMI':'Buienradar')+'-verwachting'+(f.mf?' + OPERA doorgerekend':'')}`:RB.obs;if(MF.all&&!f.mf)$('rbadge').innerHTML='<i></i>Beeld wordt geladen';mfClip(RB.bounds,!!f.mf&&!!mfImg(f.mf).ok);mfDraw(f.mf||null)}else{mfClip(null,false);if(f.wk){MF.all=!!f.nokn;mfClip(KNB,!!f.mf&&!!mfImg(f.mf).ok,rainO);mfDraw(f.mf||null)}}
- const put=()=>{overlay.setUrl(f.rc);if(f.wk&&RB.obs)$('rbadge').innerHTML=f.low?'<i></i>EUMETSAT <small>· lage wolken onzeker</small>':RB.obs;if(f.wk&&rainO)rainO.setUrl(f.rain||BLANK)};if(f.rc)put();else{brColor(f).then(()=>{if(frames[idx]===f&&f.rc)put()})}}else{overlay.setUrl(f.src)}
+ const put=()=>{overlay.setUrl(f.rc);if(f.wk&&RB.obs)$('rbadge').innerHTML=f.low&&wkAt(f.time)<.08?'<i></i>EUMETSAT <small>· lage wolken onzeker</small>':RB.obs;if(f.wk&&rainO)rainO.setUrl(f.rain||BLANK)};if(f.rc)put();else{brColor(f).then(()=>{if(frames[idx]===f&&f.rc)put()})}}else{overlay.setUrl(f.src)}
  $('slide').value=i;$('rtime').textContent=new Date(f.time).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(f.fc?' verw.':'')}
 /* ---------- wolken: satellietbeeld EUMETSAT (MTG FCI), laatste 2 uur ---------- */
 const WKB=[[40.5,-7],[57,13]],WKL='mtg_fd:rgb_geocolour';
@@ -1087,6 +1087,7 @@ const WKB=[[40.5,-7],[57,13]],WKL='mtg_fd:rgb_geocolour';
 const wkSS=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
 function wkSun(t){const n=Math.floor((t-Date.UTC(new Date(t).getUTCFullYear(),0,0))/864e5),dec=-23.44*Math.cos(2*Math.PI/365*(n+10))*Math.PI/180,g=2*Math.PI*(n-81)/364,eq=(9.87*Math.sin(2*g)-7.53*Math.cos(g)-1.5*Math.sin(g))/60;
  return {sd:Math.sin(dec),cd:Math.cos(dec),ch:lo=>Math.cos(((t%864e5)/36e5+eq+lo/15-12)*Math.PI/12)}}
+const wkAt=t=>{const u=wkSun(t),la=place.lat*Math.PI/180;return Math.sin(la)*u.sd+Math.cos(la)*u.cd*u.ch(place.lon)};
 function wkRange(t){const u=wkSun(t);let a=9,b=-9;for(let i=0;i<=4;i++)for(let k=0;k<=4;k++){const la=(WKB[0][0]+i/4*(WKB[1][0]-WKB[0][0]))*Math.PI/180,s=Math.sin(la)*u.sd+Math.cos(la)*u.cd*u.ch(WKB[0][1]+k/4*(WKB[1][1]-WKB[0][1]));a=Math.min(a,s);b=Math.max(b,s)}return [a,b]}
 function wkCut(bm,ir,fg,vs,t){const b0=bm||ir,W=b0.width,H=b0.height,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
  const px=i=>{if(!i)return null;g.clearRect(0,0,W,H);g.drawImage(i,0,0,W,H);return g.getImageData(0,0,W,H).data},A=px(bm),q=px(ir),F=px(fg),V=px(vs),im=g.createImageData(W,H),d=im.data,u=wkSun(t),y0=merc(...WKB[0])[1],y1=merc(...WKB[1])[1];
@@ -1203,7 +1204,7 @@ function euLab(fr,m,n){if(m!=='rv'||MF.all||rmode!=='rv'||frames!==fr||!RB.obs||
 const wkCache=new Map();
 async function wkPrep(f){if(f.rc)return;if(f.busy)return f.busy;const grab=async u=>createImageBitmap(await (await fetch(u)).blob()),url=c=>new Promise(r=>c.toBlob(b=>r(URL.createObjectURL(b)),'image/png'));
  f.busy=(async()=>{try{const [s0,s1]=wkRange(f.time),ly=n=>grab(f.src.replace('rgb_geocolour',n)),[bm,ir,fg,vs,rb]=await Promise.all([s1>.13?grab(f.src):null,s0<.19?ly('ir105_hrfi'):null,s0<.13?ly('rgb_fog').catch(()=>null):null,s1>.045&&s0<.19?ly('vis06_hrfi').catch(()=>null):null,f.rsrc&&Date.now()-knFail>15*60e3?grab(f.rsrc).catch(()=>null):null]);f.nokn=!rb;if(!rb&&!MF.seen){MF.seen=true;euFill(frames,'wk')}
-  f.rain=rb?await url(knSmooth(rb)):BLANK;f.low=s0<.12&&!fg;f.rc=await url(wkCut(bm,ir,fg,vs,f.time));wkCache.set(f.src,[f.rc,f.rain,f.nokn,f.low])}catch(e){f.bad=(f.bad||0)+1;if(f.bad<3)f.busy=null}})();return f.busy}
+  f.rain=rb?await url(knSmooth(rb)):BLANK;f.low=!fg;f.rc=await url(wkCut(bm,ir,fg,vs,f.time));wkCache.set(f.src,[f.rc,f.rain,f.nokn,f.low])}catch(e){f.bad=(f.bad||0)+1;if(f.bad<3)f.busy=null}})();return f.busy}
 async function wkFrames(){const [ws,ly]=WKL.split(':');
  const x=await (await fetch(`https://view.eumetsat.int/geoserver/${ws}/${ly}/wms?service=WMS&request=GetCapabilities&version=1.3.0`,{cache:'no-store'})).text();
  const m=x.match(/<Dimension name="time"[^>]*default="([^"]+)"/i);const last=m?Date.parse(m[1]):NaN;if(!isFinite(last))return null;
@@ -1600,7 +1601,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-25a';
+const APPV='2026-12-25b';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
