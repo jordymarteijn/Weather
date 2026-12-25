@@ -1007,7 +1007,7 @@ const SRC={ br:'Radar van het afgelopen kwartier plus 2 uur verwachting per 5 mi
  rv:'Radar van het KNMI, met daarbuiten OPERA: de gezamenlijke radar van de Europese weerdiensten. De naad ligt op de Franse grens. Je ziet het afgelopen uur en daarna de KNMI-verwachting voor 2 uur ("verw."). Buiten het KNMI-gebied rekent de app zelf 1 uur vooruit door de buien door te schuiven in de richting waarin ze trekken. Nieuwe of uitdovende buien ziet hij dan niet.',
  eu:'OPERA, de gezamenlijke radar van de Europese weerdiensten (waaronder Météo-France, DWD en KNMI): het afgelopen uur per 5 minuten. Daarna rekent de app zelf 1 uur vooruit ("verw.") door de buien door te schuiven in de richting waarin ze trekken; nieuwe of uitdovende buien ziet hij dan niet. De radar toont de sterkste echo boven elke plek; lichte regen kan soms verdampen voordat hij de grond haalt.',
  brf:'De gratis KNMI-kaart is even overbelast. Nu: radar plus 2 uur verwachting van Buienradar (KNMI-radar), per 5 minuten.',
- wk:'De echte wolken van de afgelopen 2 uur, uit het beeld van de Meteosat-satelliet (EUMETSAT) geknipt en op een heldere kaart gelegd. Groen land of blauwe zee betekent: daar schijnt overdag de zon. Blauw en paars is regen op hetzelfde moment, van de KNMI-radar en daarbuiten van de Europese radar OPERA. Sneeuw in de Alpen en Pyreneeën kan overdag op bewolking lijken. \'s Nachts komt de bewolking uit infrarood; lage wolken en mist zijn dan minder goed te zien. Het nieuwste beeld loopt ongeveer 20 minuten achter.',
+ wk:'De echte wolken van de afgelopen 2 uur, uit het beeld van de Meteosat-satelliet (EUMETSAT) geknipt en op een heldere kaart gelegd. Groen land of blauwe zee betekent: daar schijnt overdag de zon. Blauw en paars is regen op hetzelfde moment, van de KNMI-radar en daarbuiten van de Europese radar OPERA. Sneeuw in de Alpen en Pyreneeën kan overdag op bewolking lijken. \'s Nachts komt de bewolking uit infrarood en het mistbeeld van de satelliet. Dat ziet ook de meeste lage wolken, maar minder zeker dan bij daglicht. Het nieuwste beeld loopt ongeveer 20 minuten achter.',
  wd:'Windverwachting per uur op 10 meter hoogte (KNMI HARMONIE en ECMWF via Open-Meteo). De lijntjes bewegen mee met de wind, de kleur is de windkracht in Beaufort.',
  nw:'KNMI en Buienradar niet bereikbaar: radarcomposiet van VMM, KNMI en DWD via Noodweer Benelux, afgelopen 2 uur per 5 minuten.'};
 function setRadar(r,refresh){curR=r;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));
@@ -1075,22 +1075,31 @@ async function loadFrames(){if(rmode==='wd')return;const m=rmode,P=place;frAt=Da
 function show(i){if(!frames.length)return;idx=i;const f=frames[i];
  if(rmode==='wd'){WD.hi=i;$('slide').value=i;$('rtime').textContent=new Date(f.time).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(i?' verw.':'');windBadge();return}
  if(f.rc!==undefined){if(rmode==='rv'&&RB.bounds){$('rbadge').innerHTML=f.fc?`<i></i>${f.eu?'OPERA doorgerekend':(f.kn?'KNMI':'Buienradar')+'-verwachting'+(f.mf?' + OPERA doorgerekend':'')}`:RB.obs;if(MF.all&&!f.mf)$('rbadge').innerHTML='<i></i>Beeld wordt geladen';mfClip(RB.bounds,!!f.mf&&!!mfImg(f.mf).ok);mfDraw(f.mf||null)}else{mfClip(null,false);if(f.wk){MF.all=!!f.nokn;mfClip(KNB,!!f.mf&&!!mfImg(f.mf).ok,rainO);mfDraw(f.mf||null)}}
- const put=()=>{overlay.setUrl(f.rc);if(f.wk&&rainO)rainO.setUrl(f.rain||BLANK)};if(f.rc)put();else{brColor(f).then(()=>{if(frames[idx]===f&&f.rc)put()})}}else{overlay.setUrl(f.src)}
+ const put=()=>{overlay.setUrl(f.rc);if(f.wk&&RB.obs)$('rbadge').innerHTML=f.low?'<i></i>EUMETSAT <small>· lage wolken onzeker</small>':RB.obs;if(f.wk&&rainO)rainO.setUrl(f.rain||BLANK)};if(f.rc)put();else{brColor(f).then(()=>{if(frames[idx]===f&&f.rc)put()})}}else{overlay.setUrl(f.src)}
  $('slide').value=i;$('rtime').textContent=new Date(f.time).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(f.fc?' verw.':'')}
 /* ---------- wolken: satellietbeeld EUMETSAT (MTG FCI), laatste 2 uur ---------- */
 const WKB=[[40.5,-7],[57,13]],WKL='mtg_fd:rgb_geocolour';
-/* alleen de wolken uit het satellietbeeld knippen. Overdag steken ze in het blauwe kanaal af tegen land en zee; 's nachts
-   komt de bewolking uit infrarood (dat ziet geen stadslichten). Per kolom vloeit dat over met de zonshoogte */
+/* alleen de wolken uit het satellietbeeld knippen, per beeldpunt naar zonshoogte s (sinus):
+   - daglicht: het blauwe kanaal van het kleurenbeeld
+   - schemering: zichtbaar licht, gemeten tegen wat helder en bewolkt bij die zonshoogte normaal geven
+   - donker: infrarood voor hoge wolken, het mistbeeld (groen = lage wolken, rood = dunne hoge) voor de rest
+   Drempels geijkt op beelden van 20-25 december 2026 */
 const wkSS=(a,b,x)=>{x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)};
-function wkDay(t,lon){const n=Math.floor((t-Date.UTC(new Date(t).getUTCFullYear(),0,0))/864e5),dec=-23.44*Math.cos(2*Math.PI/365*(n+10))*Math.PI/180,la=52*Math.PI/180,u=((t%864e5)/36e5+lon/15-12)*15*Math.PI/180;
- return wkSS(.05,.16,Math.sin(la)*Math.sin(dec)+Math.cos(la)*Math.cos(dec)*Math.cos(u))}
-function wkCut(bm,ir,t){const b0=bm||ir,W=b0.width,H=b0.height,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
- let q=null;if(ir){g.drawImage(ir,0,0,W,H);q=g.getImageData(0,0,W,H).data}if(bm)g.drawImage(bm,0,0);
- const im=g.getImageData(0,0,W,H),d=im.data,D=Array.from({length:W},(_,x)=>!q?1:!bm?0:wkDay(t,WKB[0][1]+(WKB[1][1]-WKB[0][1])*x/W));
- for(let y=0,i=0;y<H;y++)for(let x=0;x<W;x++,i+=4){const f=D[x];let a=0,l=0;
-  if(f>0){const r=d[i],b=d[i+2],v=Math.max(0,b-Math.max(0,r-b)*.8);a+=f*wkSS(92,178,v);l+=f*Math.min(255,150+(v-92)*.85)}
-  if(f<1){const v=q[i];a+=(1-f)*wkSS(92,165,v);l+=(1-f)*Math.min(245,165+(v-90)*.7)}
-  d[i]=l;d[i+1]=l+2;d[i+2]=l+6;d[i+3]=a*245*Math.min(1,x/50,y/50,(W-1-x)/50,(H-1-y)/50)}
+function wkSun(t){const n=Math.floor((t-Date.UTC(new Date(t).getUTCFullYear(),0,0))/864e5),dec=-23.44*Math.cos(2*Math.PI/365*(n+10))*Math.PI/180,g=2*Math.PI*(n-81)/364,eq=(9.87*Math.sin(2*g)-7.53*Math.cos(g)-1.5*Math.sin(g))/60;
+ return {sd:Math.sin(dec),cd:Math.cos(dec),ch:lo=>Math.cos(((t%864e5)/36e5+eq+lo/15-12)*Math.PI/12)}}
+function wkRange(t){const u=wkSun(t);let a=9,b=-9;for(let i=0;i<=4;i++)for(let k=0;k<=4;k++){const la=(WKB[0][0]+i/4*(WKB[1][0]-WKB[0][0]))*Math.PI/180,s=Math.sin(la)*u.sd+Math.cos(la)*u.cd*u.ch(WKB[0][1]+k/4*(WKB[1][1]-WKB[0][1]));a=Math.min(a,s);b=Math.max(b,s)}return [a,b]}
+function wkCut(bm,ir,fg,vs,t){const b0=bm||ir,W=b0.width,H=b0.height,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d',{willReadFrequently:true});
+ const px=i=>{if(!i)return null;g.clearRect(0,0,W,H);g.drawImage(i,0,0,W,H);return g.getImageData(0,0,W,H).data},A=px(bm),q=px(ir),F=px(fg),V=px(vs),im=g.createImageData(W,H),d=im.data,u=wkSun(t),y0=merc(...WKB[0])[1],y1=merc(...WKB[1])[1];
+ const CH=Float32Array.from({length:W},(_,x)=>u.ch(WKB[0][1]+(WKB[1][1]-WKB[0][1])*(x+.5)/W));
+ for(let y=0,i=0;y<H;y++){const la=2*Math.atan(Math.exp((y1-(y+.5)/H*(y1-y0))*Math.PI/20037508.34))-Math.PI/2,sl=Math.sin(la)*u.sd,cl=Math.cos(la)*u.cd;
+  for(let x=0;x<W;x++,i+=4){const s=sl+cl*CH[x],f=!A?0:!q?1:wkSS(.13,.19,s);let a=0,l=0;
+   if(f>0){const r=A[i],b=A[i+2],v=Math.max(0,b-Math.max(0,r-b)*.8);a+=f*wkSS(92,178,v);l+=f*Math.min(255,150+(v-92)*.85)}
+   if(f<1){const v=q[i];let e=wkSS(92,165,v),L=Math.min(245,165+(v-90)*.7);
+    if(F){const k=wkSS(95,135,F[i])*wkSS(66,88,v)*.9;if(k>e){e=k;L=178+(v-75)*.8}
+     if(s<.12){const k=wkSS(60,130,F[i+1])*(1-wkSS(.07,.12,s));if(k>e){e=k;L=168+F[i+1]*.25}}}
+    if(V&&s>.045){const C=22-21*Math.exp(-s/.07),m=(V[i]-C)/(13+280*s-C),k=wkSS(.3,.7,m)*wkSS(.045,.085,s);if(k>e){e=k;L=170+Math.min(1.2,m)*50}}
+    a+=(1-f)*e;l+=(1-f)*L}
+   d[i]=l;d[i+1]=l+2;d[i+2]=l+6;d[i+3]=a*245*Math.min(1,x/50,y/50,(W-1-x)/50,(H-1-y)/50)}}
  g.putImageData(im,0,0);return c}
 let rainO=null;const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 function setBase(m){if(!map)return;map.getContainer().dataset.m=m;if(m!=='wk'&&rainO)rainO.setUrl(BLANK);if(m!=='rv')mfDraw(null)}
@@ -1193,15 +1202,15 @@ async function euFill(fr,m){if(!euSeen()||fr.eu)return;fr.eu=1;MF.seen=true;cons
 function euLab(fr,m,n){if(m!=='rv'||MF.all||rmode!=='rv'||frames!==fr||!RB.obs||RB.obs.includes(n))return;RB.obs=RB.obs.replace(/(<\/i>[^<]*?)(\s*<small>|$)/,`$1 + ${n}$2`);if(!frames[idx]?.fc)$('rbadge').innerHTML=RB.obs}
 const wkCache=new Map();
 async function wkPrep(f){if(f.rc)return;if(f.busy)return f.busy;const grab=async u=>createImageBitmap(await (await fetch(u)).blob()),url=c=>new Promise(r=>c.toBlob(b=>r(URL.createObjectURL(b)),'image/png'));
- f.busy=(async()=>{try{const e=wkDay(f.time,WKB[0][1]),w=wkDay(f.time,WKB[1][1]),[bm,ir,rb]=await Promise.all([e||w?grab(f.src):null,e<1||w<1?grab(f.src.replace('rgb_geocolour','ir105_hrfi')):null,f.rsrc&&Date.now()-knFail>15*60e3?grab(f.rsrc).catch(()=>null):null]);f.nokn=!rb;if(!rb&&!MF.seen){MF.seen=true;euFill(frames,'wk')}
-  f.rain=rb?await url(knSmooth(rb)):BLANK;f.rc=await url(wkCut(bm,ir,f.time));wkCache.set(f.src,[f.rc,f.rain,f.nokn])}catch(e){f.bad=(f.bad||0)+1;if(f.bad<3)f.busy=null}})();return f.busy}
+ f.busy=(async()=>{try{const [s0,s1]=wkRange(f.time),ly=n=>grab(f.src.replace('rgb_geocolour',n)),[bm,ir,fg,vs,rb]=await Promise.all([s1>.13?grab(f.src):null,s0<.19?ly('ir105_hrfi'):null,s0<.13?ly('rgb_fog').catch(()=>null):null,s1>.045&&s0<.19?ly('vis06_hrfi').catch(()=>null):null,f.rsrc&&Date.now()-knFail>15*60e3?grab(f.rsrc).catch(()=>null):null]);f.nokn=!rb;if(!rb&&!MF.seen){MF.seen=true;euFill(frames,'wk')}
+  f.rain=rb?await url(knSmooth(rb)):BLANK;f.low=s0<.12&&!fg;f.rc=await url(wkCut(bm,ir,fg,vs,f.time));wkCache.set(f.src,[f.rc,f.rain,f.nokn,f.low])}catch(e){f.bad=(f.bad||0)+1;if(f.bad<3)f.busy=null}})();return f.busy}
 async function wkFrames(){const [ws,ly]=WKL.split(':');
  const x=await (await fetch(`https://view.eumetsat.int/geoserver/${ws}/${ly}/wms?service=WMS&request=GetCapabilities&version=1.3.0`,{cache:'no-store'})).text();
  const m=x.match(/<Dimension name="time"[^>]*default="([^"]+)"/i);const last=m?Date.parse(m[1]):NaN;if(!isFinite(last))return null;
  const [x0,y0]=merc(WKB[0][0],WKB[0][1]),[x1,y1]=merc(WKB[1][0],WKB[1][1]),W=1400,H=Math.round(W*(y1-y0)/(x1-x0));
  const q=`https://view.eumetsat.int/geoserver/${ws}/wms?service=WMS&version=1.3.0&request=GetMap&layers=${WKL}&styles=&format=image/jpeg&crs=EPSG:3857&bbox=${x0},${y0},${x1},${y1}&width=${W}&height=${H}`;
  const [a0,b0]=merc(KNB[0][0],KNB[0][1]),[a1,b1]=merc(KNB[1][0],KNB[1][1]),w=1000,rq=`${KNH}&DATASET=nl_rdr_data_rtcor_5m_1.0&LAYERS=precipitation_real_time&VERSION=1.3.0&REQUEST=GetMap&FORMAT=image/png&TRANSPARENT=TRUE&CRS=EPSG:3857&STYLES=rainrate-blue-to-purple/nearest&BBOX=${a0},${b0},${a1},${b1}&WIDTH=${w}&HEIGHT=${Math.round(w*(b1-b0)/(a1-a0))}&TIME=`;
- const out=Array.from({length:13},(_,i)=>{const t=last-(12-i)*6e5,src=q+'&time='+knIso(t),c=wkCache.get(src)||[];return {time:t,src,rsrc:rq+knIso(t),wk:1,rc:c[0]||null,rain:c[1],nokn:c[2]}});
+ const out=Array.from({length:13},(_,i)=>{const t=last-(12-i)*6e5,src=q+'&time='+knIso(t),c=wkCache.get(src)||[];return {time:t,src,rsrc:rq+knIso(t),wk:1,rc:c[0]||null,rain:c[1],nokn:c[2],low:c[3]}});
  for(const [u,c] of wkCache)if(!out.some(f=>f.src===u)){wkCache.delete(u);setTimeout(()=>c.forEach(b=>typeof b==='string'&&b.startsWith('blob:')&&URL.revokeObjectURL(b)),4000)}
  return out}
 /* ---------- KNMI: radar (RTCOR) + neerslagverwachting, omgekleurd naar het Noodweer-palet ---------- */
@@ -1591,7 +1600,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-24f';
+const APPV='2026-12-25a';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
