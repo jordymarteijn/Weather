@@ -751,6 +751,16 @@ function dayDetail(r,i){const R=x=>Math.round(x),N=r.n||51;let h='';
  return h||'<p>Geen extra gegevens voor deze dag.</p>'}
 $('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;const d=b.nextElementSibling,open=b.getAttribute('aria-expanded')==='true';
  b.setAttribute('aria-expanded',!open);d.hidden=open});
+/* kop en lucht: het meetstation loopt tot 20 minuten achter en staat ergens anders; regent het volgens de radar hier nu, dan gaat die voor */
+let NOWW=null;
+function applyNow(){const n=NOWW;if(!n||n.key!==pkey())return;let {code,cloud,txt}=n;
+ const mm=rainPts&&Date.now()-rainAt<12*6e4?rainPts[0].mm:0;
+ if(mm>=.1&&!['rain','drizzle','snow','thunder'].includes(kind(code))){
+  if(n.T<=.5){code=mm<1?71:73;txt=mm<1?'Lichte sneeuw':'Sneeuw'}
+  else{code=mm<1?61:mm<4?63:65;txt=mm<1?'Lichte regen':mm<4?'Regen':'Zware regen'}
+  cloud=Math.max(cloud??85,85)}
+ setSky(code,n.day,n.golden,n.wind,cloud,n.sun);
+ $('cond').textContent=txt;$('mini').innerHTML=`<b>${esc(place.name)}</b><b>${Math.round(n.T)}°</b><span>${esc(txt)}</span>`}
 function renderMain(d,obs,ensDays,v){
  const c=d.current,dd=d.daily,now=Date.now();
  const rise=new Date(dd.sunrise[0]).getTime(),set=new Date(dd.sunset[0]).getTime();
@@ -774,10 +784,9 @@ function renderMain(d,obs,ensDays,v){
   if(/regen|bui/.test(t))return p>=2?63:61;if(/mist/.test(t))return 45;if(/zwaar bewolkt|geheel bewolkt/.test(t))return 3;
   if(/half bewolkt|licht bewolkt|wisselend/.test(t))return 2;if(/helder|onbewolkt|zonnig/.test(t))return 0;return null})();
  const skyCode=obsCode??c.weather_code,skyCloud=obsCode===3?Math.max(c.cloud_cover??90,90):obsCode===0?Math.min(c.cloud_cover??10,15):c.cloud_cover;
- setSky(skyCode,c.is_day,golden,WS,skyCloud,(now-rise)/(set-rise));
+ NOWW={key:pkey(),code:skyCode,day:c.is_day,golden,wind:WS,cloud:skyCloud,sun:(now-rise)/(set-rise),T:T0,txt:desc||WT[c.weather_code]||''};
  $('temp').textContent=Math.round(T0)+'°';
- $('cond').textContent=desc||WT[c.weather_code]||'';
- $('mini').innerHTML=`<b>${esc(place.name)}</b><b>${Math.round(T0)}°</b><span>${esc($('cond').textContent)}</span>`;
+ applyNow();
  $('meas').textContent=obs?`Gemeten in ${obs.name} (${Math.round(obs.km)} km) om ${obs.timestamp.slice(11,16)}`:'Modelwaarde, geen meetstation in de buurt';
  $('hilo').textContent=`↑ ${Math.round(Math.max(dd.temperature_2m_max[0],T0))}°\u2003↓ ${Math.round(Math.min(dd.temperature_2m_min[0],T0))}°`;
  const b=bft(WS),wd=WD;
@@ -994,7 +1003,7 @@ async function loadRain(){const P=place;let pts=null,src='';
    if(!pts)throw 0;
   }catch(e2){if(P===place)$('rainsum').textContent='Nu niet beschikbaar';return}}
  if(P!==place)return;
- rainPts=pts;rainRad=src.includes('Buienradar');rainAt=Date.now();if(bikeA&&bikeA[2]===pkey())try{renderBike(bikeA[0],bikeA[1])}catch(e){}
+ rainPts=pts;rainRad=src.includes('Buienradar');rainAt=Date.now();try{applyNow()}catch(e){}if(bikeA&&bikeA[2]===pkey())try{renderBike(bikeA[0],bikeA[1])}catch(e){}
  $('rainsrc').textContent=src;rainAlert(pts);
  $('rainaxis').innerHTML=[0,Math.floor(pts.length/2),pts.length-1].map(i=>`<span>${esc(pts[i].t)}</span>`).join('');
  const wet=p=>p.mm>=.1,first=pts.findIndex(wet);let s;
@@ -1615,7 +1624,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-30a';
+const APPV='2026-12-30b';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
