@@ -228,6 +228,7 @@ h2{font-size:14px;font-weight:600;color:var(--mute);letter-spacing:0;min-height:
 .sunarc{height:auto;margin:0 0 6px}.meter{height:5px;margin:4px 0 10px}
 .tile.wide{padding:16px}.moonname{font-size:20px;font-weight:400;margin-bottom:2px}.moon{width:84px;height:84px}
 /* 10 dagen */
+.day .p em{display:block;font:600 12px/1.3 Manrope,sans-serif;color:#e8f6ff;margin-top:2px}
 .day{font-size:16px;font-weight:500;grid-template-columns:5em 34px 2.1em minmax(0,1fr) 2.1em 3.4em;gap:8px;padding:7px 0;border-color:var(--line)}
 .day:hover{background:none}.day svg{width:34px;height:34px}.day .lo{color:var(--mute)}
 @media(max-width:519px){.day{font-size:15px;grid-template-columns:4.5em 32px 1.9em minmax(0,1fr) 1.9em 2.5em;gap:7px}.day svg{width:32px;height:32px}}
@@ -435,7 +436,7 @@ const avg=(a,b)=>a==null?b:b==null?a:(a+b)/2;
 const bft=k=>{const i=[1,6,12,20,29,39,50,62,75,89,103,118].findIndex(v=>k<v);return i<0?12:i};
 const BFT=['Windstil','Zwak','Zwak','Matig','Matig','Vrij krachtig','Krachtig','Hard','Stormachtig','Storm','Zware storm','Zeer zware storm','Orkaan'];
 const dir=d=>['N','NNO','NO','ONO','O','OZO','ZO','ZZO','Z','ZZW','ZW','WZW','W','WNW','NW','NNW'][Math.round(d/22.5)%16];
-const WT={0:'Onbewolkt',1:'Overwegend helder',2:'Half bewolkt',3:'Bewolkt',45:'Mist',48:'Rijpmist',51:'Lichte motregen',53:'Motregen',55:'Dichte motregen',56:'Lichte ijzel',57:'IJzel',61:'Lichte regen',63:'Regen',65:'Zware regen',66:'Lichte ijzelregen',67:'IJzelregen',71:'Lichte sneeuw',73:'Sneeuw',75:'Zware sneeuw',77:'Korrelsneeuw',80:'Lichte buien',81:'Buien',82:'Zware buien',85:'Sneeuwbuien',86:'Zware sneeuwbuien',95:'Onweer',96:'Onweer met hagel',99:'Zwaar onweer met hagel'};
+const WT={0:'Onbewolkt',1:'Overwegend helder',2:'Half bewolkt',3:'Bewolkt',45:'Mist',48:'Rijpmist',51:'Lichte motregen',53:'Motregen',55:'Dichte motregen',56:'Lichte ijzel',57:'IJzel',61:'Lichte regen',63:'Regen',65:'Zware regen',66:'Lichte ijzelregen',67:'IJzelregen',68:'Regen en natte sneeuw',71:'Lichte sneeuw',73:'Sneeuw',75:'Zware sneeuw',77:'Korrelsneeuw',80:'Lichte buien',81:'Buien',82:'Zware buien',85:'Sneeuwbuien',86:'Zware sneeuwbuien',95:'Onweer',96:'Onweer met hagel',99:'Zwaar onweer met hagel'};
 const kind=c=>c==null?'cloud':c<=1?'clear':c===2?'part':c===3?'cloud':c<50?'fog':(c<=57)?'drizzle':(c<70||(c>=80&&c<=82))?'rain':(c<80||c===85||c===86)?'snow':'thunder';
 const tempCol=t=>{const s=[[-10,'#9db7ff'],[0,'#7fd3ff'],[8,'#7ff0c8'],[15,'#ffe27a'],[22,'#ffae4f'],[30,'#ff5d4f']];
  if(t<=s[0][0])return s[0][1];for(let i=1;i<s.length;i++)if(t<=s[i][0])return s[i][1];return s[s.length-1][1]};
@@ -457,6 +458,7 @@ function icon(code,day=1){const k=kind(code);let b='';
  else if(k==='cloud')b=CL('gD',-6,-6,.8)+CL('gC',2,0);
  else if(k==='fog')b=CL('gD',0,-8)+'<g stroke="#dfe6ef" stroke-width="3.5" stroke-linecap="round"><path d="M14 50h36M18 58h28"/></g>';
  else if(k==='drizzle')b=CL('gC',0,-6)+drops('#8fd0ff',3).replace(/l-3 7/g,'l-1.5 4');
+ else if(code===68)b=CL('gD',0,-6)+'<path d="M24 53l-3 8M44 53l-3 8" stroke="#6db3ff" stroke-width="3" stroke-linecap="round"/><circle cx="33" cy="58" r="3" fill="#e8f6ff"/>';
  else if(k==='rain')b=CL('gD',0,-6)+drops('#4fb3ff',3);
  else if(k==='snow')b=CL('gC',0,-6)+[22,33,44].map((x,i)=>`<circle cx="${x}" cy="${56+(i%2)*3}" r="3" fill="#e8f6ff"/>`).join('');
  else b=CL('gD',0,-8)+'<path d="M34 40l-9 13h7l-4 10 13-16h-7l4-7z" fill="#ffd257"/>';
@@ -656,6 +658,7 @@ async function load(force){
  const verP=feedP.then(fd=>verify(nearestStation(fd))).catch(()=>null);
  const hpP=quiet(j(`https://ensemble-api.open-meteo.com/v1/ensemble?${ll}&models=icon_d2_eps&hourly=precipitation&forecast_days=2`));
  const bikeP=quiet(j(`${OM}?${ll}&models=knmi_seamless&hourly=temperature_2m,apparent_temperature,precipitation,wind_speed_10m,wind_gusts_10m,wind_direction_10m,is_day&forecast_days=2`));
+ const snP=quiet(j(`https://ensemble-api.open-meteo.com/v1/ensemble?${ll}&models=ecmwf_ifs025&hourly=snowfall&forecast_days=10`));
  loadSea(ll);loadAir(ll);loadRain();pickRadar();loadLightning();
  const [cmp,main,ensR,feed,warn,v]=await Promise.all([
   quiet(j(`${OM}?${ll}&models=${NL},${FR},${D2}&hourly=temperature_2m,precipitation,weather_code,is_day&current=temperature_2m&forecast_hours=49`)),
@@ -665,10 +668,10 @@ async function load(force){
   WKEY&&inNL()?quiet(j(`https://weerlive.nl/api/weerlive_api_v2.php?key=${encodeURIComponent(WKEY)}&locatie=${place.lat},${place.lon}`)):null,
   verP
  ]);
- const [hp0,bike]=await Promise.all([hpP,bikeP]);
+ const [hp0,bike,snR]=await Promise.all([hpP,bikeP,snP]);
  if(my!==seq)return; // intussen is een andere plaats gekozen
  const old=lsGet('weer-snap-'+key),hp=hourProb(hp0)||hourProb(ensR);
- const s={at:Date.now(),main,cmp,feed:slimFeed(feed),ens:ensR?ensembleDays(ensR):null,v,hp,bike};
+ const s={at:Date.now(),main,cmp,feed:slimFeed(feed),ens:ensR?ensembleDays(ensR,snR):null,v,hp,bike};
  if(!main&&!cmp){
   const m=old?`Geen verbinding. Je ziet het weer van ${clock(old.at)}.`:'De verwachting kon niet geladen worden. Controleer je verbinding.';showErr(m);$('upd').textContent=old?`Weer van ${clock(old.at)}`:'Niet bijgewerkt';return}
  paint(s);if(!main)showErr('De dagverwachting kon niet ververst worden.');else if(!cmp)showErr('De uurverwachting kon niet ververst worden.');
@@ -710,7 +713,8 @@ function nearestStation(fd){
 }
 
 /* ECMWF-ensemble: per dag mediaan, bandbreedte en regenkans */
-function ensembleDays(e){
+/* sneeuwkans: aandeel berekeningen met minstens 0,2 cm (natte) sneeuw op die dag; zonder sneeuwveld geschat uit neerslag bij hooguit 1,3 graden */
+function ensembleDays(e,sn){const sh=sn?.hourly,sk=sh?Object.keys(sh).filter(k=>/^snowfall(_member\d+)?$/.test(k)&&sh[k].some(v=>v!=null)):[],si=sk.length>9?new Map(sh.time.map((t,i)=>[t,i])):null;
  const h=e.hourly,keys=Object.keys(h),tk=keys.filter(k=>/^temperature_2m(_member\d+)?$/.test(k)),pk=keys.filter(k=>/^precipitation(_member\d+)?$/.test(k));
  const byDay={};h.time.forEach((t,i)=>{(byDay[t.slice(0,10)]??=[]).push(i)});
  const out={};
@@ -719,11 +723,18 @@ function ensembleDays(e){
   const mx=tk.map(k=>Math.max(...idx.map(i=>h[k][i]).filter(v=>v!=null))).filter(isFinite);
   const mn=tk.map(k=>Math.min(...idx.map(i=>h[k][i]).filter(v=>v!=null))).filter(isFinite);
   const ps=pk.map(k=>idx.reduce((s,i)=>s+(h[k][i]||0),0));
-  out[d]={max:pct(mx,.5),min:pct(mn,.5),max90:pct(mx,.9),max10:pct(mx,.1),min10:pct(mn,.1),min90:pct(mn,.9),rain:ps.length?Math.round(ps.filter(p=>p>=.5).length/ps.length*100):null,p50:pct(ps,.5),p90:pct(ps,.9),n:tk.length};
+  let snow=null;
+  if(si){const ix=idx.map(i=>si.get(h.time[i])).filter(i=>i!=null);if(ix.length>=20)snow=Math.round(sk.filter(k=>ix.reduce((a,i)=>a+(sh[k][i]||0),0)>=.2).length/sk.length*100)}
+  if(snow==null&&pk.length)snow=Math.round(pk.filter(k=>{const T=h[k.replace('precipitation','temperature_2m')];return T&&idx.reduce((a,i)=>a+(T[i]!=null&&T[i]<=1.3?h[k][i]||0:0),0)>=.3}).length/pk.length*100);
+  out[d]={snow,max:pct(mx,.5),min:pct(mn,.5),max90:pct(mx,.9),max10:pct(mx,.1),min10:pct(mn,.1),min90:pct(mn,.9),rain:ps.length?Math.round(ps.filter(p=>p>=.5).length/ps.length*100):null,p50:pct(ps,.5),p90:pct(ps,.9),n:tk.length};
  }
  return out;
 }
 
+/* icoon laten passen bij de sneeuwkans: verderop in de week is de weercode maar een van de 51 berekeningen */
+function dayCode(c,sn,useE){const k=kind(c);if(sn==null||!['rain','drizzle','snow'].includes(k))return c;
+ if(!useE)return k!=='snow'&&sn>=30?68:c;
+ return sn>=60?(k==='snow'?c:73):sn>=20?68:k==='snow'?61:c}
 function dayDetail(r,i){const R=x=>Math.round(x),N=r.n||51;let h='';
  if(r.lo10!=null&&r.mn90!=null&&r.mx10!=null&&r.hi90!=null){
   const sure=(r.hi90-r.mx10)+(r.mn90-r.lo10);
@@ -732,8 +743,11 @@ function dayDetail(r,i){const R=x=>Math.round(x),N=r.n||51;let h='';
   h+=`<p class="dd-v">${sure<=3?'De berekeningen zijn het goed eens: op deze temperaturen kun je rekenen.':sure<=7?'Redelijke zekerheid: een paar graden verschil is mogelijk.':'Weinig zekerheid: de temperatuur kan nog flink anders uitvallen.'}</p>`;
   if(!r.useE)h+=`<p class="dd-n">De getallen ${R(r.min)}° en ${R(r.max)}° komen van HARMONIE; de bandbreedte van het ensemble.</p>`}
  if(r.rain!=null){const k=Math.round(r.rain/100*N);
-  h+=`<p><b>Regenkans ${r.rain}%</b>: in ${k} van de ${N} berekeningen valt minstens 0,5 mm.${r.mm90>=1?` Meestal ${r.mm<1?'minder dan 1':R(r.mm)} mm, in het natste geval tot ${R(r.mm90)} mm.`:''}</p>`;
-  h+=`<p class="dd-v">${r.rain<30?'Waarschijnlijk droog.':r.rain<60?'Twijfelgeval: kijk later nog eens.':'Houd rekening met regen.'}</p>`}
+  h+=`<p><b>${r.snow>=20?"Neerslagkans":"Regenkans"} ${r.rain}%</b>: in ${k} van de ${N} berekeningen valt minstens 0,5 mm.${r.mm90>=1?` Meestal ${r.mm<1?'minder dan 1':R(r.mm)} mm, in het natste geval tot ${R(r.mm90)} mm.`:''}</p>`;
+  const sn=r.snow,icy=sn>=20&&r.lo10!=null&&r.lo10<=.5;
+  if(sn>=5)h+=`<p><b>Kans op (natte) sneeuw ${sn}%</b>: in ${Math.round(sn/100*N)} van de ${N} berekeningen.${sn>=20&&r.lo10>=1.5?' Die blijft waarschijnlijk niet liggen.':''}</p>`;
+  else if(sn==null&&kind(r.code)==='snow')h+='<p>Het weermodel rekent ook op (natte) sneeuw.</p>';
+  h+=`<p class="dd-v">${r.rain<30?'Waarschijnlijk droog.':r.rain<60?'Twijfelgeval: kijk later nog eens.':sn>=60?'Houd rekening met sneeuw of natte sneeuw.':sn>=20?'Houd rekening met regen en mogelijk natte sneeuw.':'Houd rekening met regen.'}${icy?' Het kan glad worden.':''}</p>`}
  return h||'<p>Geen extra gegevens voor deze dag.</p>'}
 $('days').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;const d=b.nextElementSibling,open=b.getAttribute('aria-expanded')==='true';
  b.setAttribute('aria-expanded',!open);d.hidden=open});
@@ -790,7 +804,7 @@ function renderMain(d,obs,ensDays,v){
  $('suntxt').textContent=`${Math.floor(len)} uur en ${Math.round(len%1*60)} min daglicht`;
  // 10 dagen: dag 1-2 HARMONIE, daarna ensemble-mediaan; band = 10-90% van ensemble
  const rows=dd.time.map((t,i)=>{const e=ensDays?.[t];const useE=e&&i>=2;
-  return {t,code:dd.weather_code[i],min:useE?e.min:dd.temperature_2m_min[i],max:useE?e.max:dd.temperature_2m_max[i],
+  return {t,snow:e?.snow,code:dayCode(dd.weather_code[i],e?.snow,useE),min:useE?e.min:dd.temperature_2m_min[i],max:useE?e.max:dd.temperature_2m_max[i],
    lo10:e?.min10,hi90:e?.max90,mn90:e?.min90,mx10:e?.max10,eMin:e?.min,eMax:e?.max,useE,n:e?.n,rain:e?.rain,mm:useE?e.p50:dd.precipitation_sum[i],mm90:e?.p90}});
  if(v)rows.forEach(r=>{r.min-=v.bMin;r.max-=v.bMax;for(const k of ['lo10','mn90','eMin'])if(r[k]!=null)r[k]-=v.bMin;for(const k of ['hi90','mx10','eMax'])if(r[k]!=null)r[k]-=v.bMax});
  if(!stale)logForecast(v?.code,rows[1]);
@@ -806,7 +820,7 @@ function renderMain(d,obs,ensDays,v){
   const rc=r.rain==null||r.rain<10?'':`<span class="rc" style="opacity:${.45+r.rain/180}">${r.rain}%</span>`;
   const mm=r.mm>=.1?`${r.mm<1?'<1':Math.round(r.mm)}${r.mm90>=2&&r.mm90>(r.mm||0)*1.8?'–'+Math.round(r.mm90):''} mm`:'';
   const cf=conf(r),cfh=cf?`<small class="cf cf-${cf[0]}">${cf[1]}</small>`:'';
-  return `<button class="day" type="button" aria-expanded="false" data-i="${i}"><span>${day}${cfh}</span>${icon(r.code)}<span class="lo">${Math.round(r.min)}°</span><div class="track">${whisk}<i style="left:${P(r.min)}%;right:${100-P(r.max)}%;background:${g}"></i>${cur}</div><span>${Math.round(r.max)}°</span><span class="p">${rc}<small>${mm}</small></span></button><div class="dd" hidden>${dayDetail(r,i)}</div>`}).join('');
+  return `<button class="day" type="button" aria-expanded="false" data-i="${i}"><span>${day}${cfh}</span>${icon(r.code)}<span class="lo">${Math.round(r.min)}°</span><div class="track">${whisk}<i style="left:${P(r.min)}%;right:${100-P(r.max)}%;background:${g}"></i>${cur}</div><span>${Math.round(r.max)}°</span><span class="p">${rc}<small>${mm}</small>${r.snow>=20?`<em aria-label="kans op sneeuw ${r.snow}%">❄\uFE0E ${r.snow}%</em>`:''}</span></button><div class="dd" hidden>${dayDetail(r,i)}</div>`}).join('');
  $('dayssub').textContent=ensDays?`Dag 1–2 HARMONIE, daarna het midden van ${Object.values(ensDays)[0]?.n||51} ECMWF-ensembleberekeningen. Gestreepte band: waar 80% van de berekeningen uitkomt. Percentage: kans op minstens 0,5 mm neerslag. Onder de dag: hoe zeker de verwachting is. Tik op een dag voor uitleg.`:'Dag 1–2½ HARMONIE, daarna ECMWF IFS';
 }
 
@@ -1601,7 +1615,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-25b';
+const APPV='2026-12-30a';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
