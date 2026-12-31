@@ -1342,7 +1342,7 @@ async function loadLightning(){try{
  if(near){const br=(Math.atan2((near.lon-lo)*Math.cos(la*Math.PI/180),near.lat-la)*180/Math.PI+360)%360,km=Math.round(near.km);
   const BOLT='<svg viewBox="0 0 24 24" class="pulse"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#ffe680" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>';
   const when=new Date(near.t+3e5).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
-  box.innerHTML=`<div class="alert storm">${BOLT}<div><b>${km<=8?'Onweer boven of vlak bij je locatie':`Onweer op ${km} km ten ${['noorden','noordoosten','oosten','zuidoosten','zuiden','zuidwesten','westen','noordwesten'][Math.round(br/45)%8]}`}</b><small>Bliksem gezien tot ${when} door de MTG-weersatelliet${n>3?' · veel ontladingen in de buurt':''}</small></div></div>`}
+  box.innerHTML=`<div class="alert storm">${BOLT}<div><b>${km<=8?'Onweer boven of vlak bij je locatie':`Onweer op ${km} km ten ${['noorden','noordoosten','oosten','zuidoosten','zuiden','zuidwesten','westen','noordwesten'][Math.round(br/45)%8]}`}</b><small>Bliksem gezien tot ${when} door de MTG-weersatelliet</small></div></div>`}
  else box.innerHTML='';
  xSat=near&&near.km<=130?Date.now():0;xBox();xLoad();
  drawLightningMap();liStale();
@@ -1375,10 +1375,10 @@ setInterval(()=>{if(!document.hidden)loadLightning()},5*60e3);
 /* ---------- losse inslagen: Vaisala Xweather, met de eigen gratis sleutel van de gebruiker (alleen op dit apparaat) ----------
    15.000 punten per maand, 10 per verzoek. Daarom alleen vragen als de satelliet bliksem ziet, het onweert of er een zware bui is,
    hooguit eens per 5 minuten (zover kijkt een verzoek terug), en stoppen bij 1400 verzoeken per maand */
-let XK={id:'',sec:''},xSat=0,xAt=0,xBusy=false,xHits=new Map(),xKey='',xLay=null,xErr='',xOk=0;try{XK={...XK,...JSON.parse(localStorage.getItem('weer-xw')||'{}')}}catch(e){}
+let XK={id:'',sec:''},xSat=0,xAt=0,xBusy=false,xHits=new Map(),xKey='',xLay=null,xErr='',xOk=0,xBack=true;try{XK={...XK,...JSON.parse(localStorage.getItem('weer-xw')||'{}')}}catch(e){}
 const xMon=()=>new Date().toISOString().slice(0,7);
 function xCount(add){let c={m:xMon(),n:0};try{const o=JSON.parse(localStorage.getItem('weer-xwn')||'null');if(o&&o.m===c.m)c=o}catch(e){}if(add){c.n++;try{localStorage.setItem('weer-xwn',JSON.stringify(c))}catch(e){}}return c.n}
-async function xAsk(k,la,lo){xCount(1);let r;try{r=await fetch(`https://data.api.xweather.com/lightning/closest?p=${la.toFixed(3)},${lo.toFixed(3)}&radius=100km&limit=1000&filter=all&format=json&client_id=${encodeURIComponent(k.id)}&client_secret=${encodeURIComponent(k.sec)}`)}catch(e){throw 'net'}
+async function xAsk(k,la,lo,back=''){xCount(1);let r;try{r=await fetch(`https://data.api.xweather.com/lightning/closest?p=${la.toFixed(3)},${lo.toFixed(3)}&radius=100km&limit=1000&filter=all&format=json${back}&client_id=${encodeURIComponent(k.id)}&client_secret=${encodeURIComponent(k.sec)}`)}catch(e){throw 'net'}
  const d=await r.json().catch(()=>null),c=d?.error?.code||'';if(!d)throw 'net';
  if(d.success===false||(c&&!/^warn_/.test(c)))throw c||'fout';
  return (Array.isArray(d.response)?d.response:d.response?[d.response]:[]).filter(x=>x?.loc&&x.ob?.timestamp).map(x=>({id:x.id||x.ob.timestamp+'/'+x.loc.lat+'/'+x.loc.long,la:+x.loc.lat,lo:+x.loc.long,t:x.ob.timestamp*1e3,cg:String(x.ob.pulse?.type||'').toLowerCase()==='cg'}))}
@@ -1389,13 +1389,16 @@ async function xSave(){let got=[];const k={id:$('xid').value.trim(),sec:$('xsec'
  if(k.id===XK.id&&k.sec===XK.sec)return true;
  if(k.id||k.sec){if(!k.id||!k.sec){xMsg(k.id?'Deze sleutel is niet compleet: er hoort een _ in te staan. Heb je een aparte Client Secret, vul die dan in het tweede veld in.':'Vul ook het eerste veld in, of laat allebei leeg.');return false}
   xMsg('Codes controleren…');try{got=await xAsk(k,place.lat,place.lon)}catch(e){xMsg(e==='net'?'Xweather is niet bereikbaar. Probeer het later nog eens.':/namespace/.test(e)?'De codes kloppen, maar het domein niet. Vul bij Xweather jordymarteijn.github.io in.':/maxhits/.test(e)?'De gratis verzoeken zijn op.':`Xweather accepteert deze codes niet (${e}).`);return false}}
- XK=k;xHits.clear();xAt=0;xErr='';xOk=0;if(k.id){xKey=pkey();for(const h of got)xHits.set(h.id,h);xAt=xOk=Date.now()}try{k.id?localStorage.setItem('weer-xw',JSON.stringify(k)):localStorage.removeItem('weer-xw')}catch(e){}xBox();xDraw();return true}
+ XK=k;xHits.clear();xAt=0;xErr='';xOk=0;if(k.id){xKey=pkey();for(const h of got)xHits.set(h.id,h);xOk=0}try{k.id?localStorage.setItem('weer-xw',JSON.stringify(k)):localStorage.removeItem('weer-xw')}catch(e){}xBox();xDraw();return true}
 async function xLoad(){if(!XK.id||xBusy||document.hidden)return;const now=Date.now(),key=pkey();if(xKey!==key){xKey=key;xHits.clear();xAt=0;xOk=0;xErr=''}xStat();
  const last=Math.max(0,...[...xHits.values()].map(h=>h.t)),storm=NOWW&&NOWW.key===key&&kind(NOWW.code)==='thunder',heavy=rainRad&&rainPts&&now-rainAt<12*6e4&&rainPts.slice(0,7).some(p=>p.mm>=15);
  if(!(xSat&&now-xSat<20*6e4||now-last<20*6e4||storm||heavy)||now-xAt<285e3||xCount()>=1400)return;
- xAt=now;xBusy=true;try{const a=await xAsk(XK,place.lat,place.lon);if(xKey===key){xOk=now;xErr='';for(const h of a)xHits.set(h.id,h);for(const [i,h] of xHits)if(now-h.t>65*6e4)xHits.delete(i);xBox();xDraw()}}catch(e){if(xKey===key)xErr=/maxhits/.test(e)?'tegoed op':e==='net'?'niet bereikbaar':`fout ${e}`}xBusy=false;xStat()}
+ xAt=now;xBusy=true;try{let a=null;
+  /* na een gat (app net geopend) ook de 20 minuten ervoor proberen; mag dat niet met het gratis account, dan alleen de laatste 5 */
+  if(xBack&&now-xOk>9*6e4)try{a=await xAsk(XK,place.lat,place.lon,'&from=-20minutes&to=now')}catch(e){if(e==='net'||/maxhits|client|namespace/.test(e))throw e;xBack=false}
+  if(!a)a=await xAsk(XK,place.lat,place.lon);if(xKey===key){xOk=now;xErr='';for(const h of a)xHits.set(h.id,h);for(const [i,h] of xHits)if(now-h.t>65*6e4)xHits.delete(i);xBox();xDraw()}}catch(e){if(xKey===key)xErr=/maxhits/.test(e)?'tegoed op':e==='net'?'niet bereikbaar':`fout ${e}`}xBusy=false;xStat()}
 function xStat(){if(!XK.id)return;const now=Date.now(),n=xKey===pkey()?[...xHits.values()].filter(h=>now-h.t<60*6e4).length:0,ck=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
- $('xstat').textContent=(xErr?`Losse inslagen: ${xErr}`:xCount()>=1400?'Losse inslagen: gratis verzoeken van deze maand zijn op':n?`${n} ${n===1?'inslag':'inslagen'} binnen 100 km in het afgelopen uur`:xOk&&now-xOk<10*6e4?`Geen inslagen binnen 100 km (${ck(xOk)})`:'Losse inslagen staan aan, geen onweer in de buurt gezien')+' · '}
+ $('xstat').textContent=(xErr?`Losse inslagen: ${xErr}`:xCount()>=1400?'Losse inslagen: gratis verzoeken van deze maand zijn op':n?`${n} ${n===1?'inslag':'inslagen'} binnen 100 km in het afgelopen uur`:xOk&&now-xOk<10*6e4?`Geen losse inslagen binnen 100 km in de 5 minuten voor ${ck(xOk)}`:'Losse inslagen staan aan, geen onweer in de buurt gezien')+' · '}
 /* melding op basis van losse inslagen: preciezer en verser dan de satelliet */
 function xBox(){$('xcred').hidden=!XK.id;xStat();if(!XK.id||xKey!==pkey())return;const now=Date.now(),r=[...xHits.values()].filter(h=>now-h.t<20*6e4);if(!r.length)return;
  let b=null,lt=0;for(const h of r){const km=dist(place.lat,place.lon,h.la,h.lo);if(!b||km<b.km)b={km,h};lt=Math.max(lt,h.t)}
@@ -1659,7 +1662,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-31g';
+const APPV='2026-12-31h';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
