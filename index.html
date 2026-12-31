@@ -409,9 +409,9 @@ footer{margin-top:26px;font-size:13px}footer details{margin-top:10px}footer summ
   <p class="sub">De officiële codes geel, oranje en rood van het KNMI komen via Weerlive. Vraag gratis een sleutel aan op <a href="https://weerlive.nl/api/toegang/index.php" style="color:#fff">weerlive.nl</a> en plak hem hieronder. Hij blijft alleen op dit apparaat bewaard.</p>
   <input id="wkey" type="text" autocomplete="off" spellcheck="false" placeholder="Weerlive API-sleutel" aria-label="Weerlive API-sleutel">
   <h2 style="font-size:16px;color:#fff;margin-top:22px">Losse blikseminslagen</h2>
-  <p class="sub">Zonder sleutel zie je bliksem van de satelliet, in grove vlakken. Met een gratis account van <a href="https://www.xweather.com/products/weather-api" style="color:#fff">Vaisala Xweather</a> zie je losse inslagen tot 100 km. Maak daar een app aan met het domein <b>jordymarteijn.github.io</b> en plak de twee codes hieronder. Ze blijven alleen op dit apparaat bewaard.</p>
-  <input id="xid" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Client ID" aria-label="Xweather Client ID">
-  <input id="xsec" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Client Secret" aria-label="Xweather Client Secret" style="margin-top:8px">
+  <p class="sub">Zonder sleutel zie je bliksem van de satelliet, in grove vlakken. Met een gratis account van <a href="https://www.xweather.com/products/weather-api" style="color:#fff">Vaisala Xweather</a> zie je losse inslagen tot 100 km. Plak de API key hieronder in het eerste veld. Vraagt Xweather om een domein, vul dan <b>jordymarteijn.github.io</b> in. De sleutel blijft alleen op dit apparaat bewaard.</p>
+  <input id="xid" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="API key" aria-label="Xweather API key of Client ID">
+  <input id="xsec" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Client Secret (alleen als je die apart hebt)" aria-label="Xweather Client Secret" style="margin-top:8px">
   <p class="sub" id="xmsg" role="status" style="margin-top:8px"></p>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button id="wcancel">Annuleren</button><button id="wsave" class="primary">Opslaan</button></div>
  </div>
@@ -1042,7 +1042,7 @@ function setRadar(r,refresh){curR=r;document.querySelectorAll('.tabs button').fo
   if(first||m!==rmode){map.setView(m==='fr'&&!inFR()?[46.6,2.5]:[place.lat,place.lon],m==='fr'?(inFR()?7:5.5):m==='br'||m==='wk'?7.5:8)}else map.setView([place.lat,place.lon],map.getZoom());marker.setLatLng([place.lat,place.lon]);
   if(first||m!==rmode||refresh){const was=rmode;rmode=m;setLeg();setBase(m);if(m==='wd'){if(overlay)overlay.setOpacity(0);stop();loadWind()}else{if(was==='wd')stopWind();loadFrames()}}}}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setRadar(b.dataset.r));
-const LISRC=' Gele vlekken: bliksem van de afgelopen 15 minuten, gezien door de MTG-weersatelliet van EUMETSAT (loopt ongeveer een kwartier achter). Heb je bij Instellingen codes van Xweather ingevuld, dan zie je bij onweer binnen 100 km ook losse inslagen als punten: groot is naar de grond, klein is binnen de wolk, geel is het nieuwst. Je ziet ze alleen bij de laatste gemeten beelden, niet bij de verwachting.';
+const LISRC=' Gele vlekken: bliksem van de afgelopen 15 minuten, gezien door de MTG-weersatelliet van EUMETSAT (loopt ongeveer een kwartier achter). Heb je bij Instellingen een sleutel van Xweather ingevuld, dan zie je bij onweer binnen 100 km ook losse inslagen als punten: groot is naar de grond, klein is binnen de wolk, geel is het nieuwst. Je ziet ze alleen bij de laatste gemeten beelden, niet bij de verwachting.';
 const LEG=[['#3ABEFF','Licht'],['#147EFF','Matig'],['#1242E0','Flink'],['#6C22D6','Zwaar'],['#D61896','Zeer zwaar'],['#FF2424','Extreem'],['#ffd23f','Bliksem','lt']];
 
 let overlay=null,rmode='rv';
@@ -1384,8 +1384,10 @@ async function xAsk(k,la,lo){xCount(1);let r;try{r=await fetch(`https://data.api
  return (Array.isArray(d.response)?d.response:d.response?[d.response]:[]).filter(x=>x?.loc&&x.ob?.timestamp).map(x=>({id:x.id||x.ob.timestamp+'/'+x.loc.lat+'/'+x.loc.long,la:+x.loc.lat,lo:+x.loc.long,t:x.ob.timestamp*1e3,cg:String(x.ob.pulse?.type||'').toLowerCase()==='cg'}))}
 function xMsg(t){$('xmsg').textContent=t??(XK.id?`Deze maand ${xCount()} van de ongeveer 1500 gratis verzoeken gebruikt op dit apparaat.`:'')}
 async function xSave(){const k={id:$('xid').value.trim(),sec:$('xsec').value.trim()};
+ /* het portaal geeft één sleutel: <client_id>_<client_secret> */
+ const m=!k.sec&&k.id.match(/^([^_\s]+)_(\S+)$/);if(m){k.id=m[1];k.sec=m[2]}
  if(k.id===XK.id&&k.sec===XK.sec)return true;
- if(k.id||k.sec){if(!k.id||!k.sec){xMsg('Vul beide codes in, of laat ze allebei leeg.');return false}
+ if(k.id||k.sec){if(!k.id||!k.sec){xMsg(k.id?'Deze sleutel is niet compleet: er hoort een _ in te staan. Heb je een aparte Client Secret, vul die dan in het tweede veld in.':'Vul ook het eerste veld in, of laat allebei leeg.');return false}
   xMsg('Codes controleren…');try{await xAsk(k,place.lat,place.lon)}catch(e){xMsg(e==='net'?'Xweather is niet bereikbaar. Probeer het later nog eens.':/namespace/.test(e)?'De codes kloppen, maar het domein niet. Vul bij Xweather jordymarteijn.github.io in.':/maxhits/.test(e)?'De gratis verzoeken zijn op.':`Xweather accepteert deze codes niet (${e}).`);return false}}
  XK=k;xHits.clear();xAt=0;try{k.id?localStorage.setItem('weer-xw',JSON.stringify(k)):localStorage.removeItem('weer-xw')}catch(e){}xBox();xDraw();return true}
 async function xLoad(){if(!XK.id||xBusy||document.hidden)return;const now=Date.now(),key=pkey();if(xKey!==key){xKey=key;xHits.clear();xAt=0}
@@ -1655,7 +1657,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-31e';
+const APPV='2026-12-31f';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
