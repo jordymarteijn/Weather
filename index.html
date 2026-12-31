@@ -416,7 +416,7 @@ footer{margin-top:26px;font-size:13px}footer details{margin-top:10px}footer summ
   <div><span id="upd"></span> · <button id="openset" class="linkbtn">Instellingen</button></div>
   <details><summary>Bronnen en licenties</summary>
   Verwachtingen: <a href="https://www.knmi.nl">KNMI</a> HARMONIE-AROME, <a href="https://meteofrance.com">Météo-France</a> AROME, <a href="https://www.dwd.de">DWD</a> ICON-D2 en <a href="https://www.ecmwf.int">ECMWF</a>-ensemble via <a href="https://open-meteo.com">Open-Meteo</a> (CC BY 4.0) · Getij: <a href="https://waterinfo.rws.nl">Rijkswaterstaat</a> (Vlissingen) en Open-Meteo Marine · Luchtkwaliteit en pollen: <a href="https://atmosphere.copernicus.eu">Copernicus CAMS</a><br>
-  Metingen en weerbericht: <a href="https://www.buienradar.nl">Buienradar</a> (KNMI-stations) · Dagwaarden: <a href="https://www.knmi.nl">KNMI</a> · Waarschuwingen: KNMI via <a href="https://weerlive.nl">Weerlive</a><br>Radar en neerslagverwachting: <a href="https://dataplatform.knmi.nl">KNMI</a> (CC BY 4.0) · <a href="https://www.buienradar.nl">Buienradar</a> · <a href="https://www.meteo60.fr/radars-meteo-france">Météo-France via Météo60</a> · <a href="https://www.eumetnet.eu">EUMETNET OPERA</a> (CC BY 4.0) · Regenradar <a href="https://www.noodweer.be/regenradar/">Noodweer Benelux</a> (VMM, KNMI, DWD) · Bliksem: © <a href="https://www.eumetsat.int">EUMETSAT</a> (MTG Lightning Imager) · Kaart © <a href="https://www.esri.com">Esri</a>, HERE, Garmin, © OpenStreetMap<br>
+  Metingen en weerbericht: <a href="https://www.buienradar.nl">Buienradar</a> (KNMI-stations) · Dagwaarden: <a href="https://www.knmi.nl">KNMI</a> · Waarschuwingen: KNMI via <a href="https://weerlive.nl">Weerlive</a><br>Radar en neerslagverwachting: <a href="https://dataplatform.knmi.nl">KNMI</a> (CC BY 4.0) · <a href="https://www.buienradar.nl">Buienradar</a> · <a href="https://www.meteo60.fr/radars-meteo-france">Météo-France via Météo60</a> · <a href="https://www.eumetnet.eu">EUMETNET OPERA</a> (CC BY 4.0) · Bliksem: © <a href="https://www.eumetsat.int">EUMETSAT</a> (MTG Lightning Imager) · Kaart © <a href="https://www.esri.com">Esri</a>, HERE, Garmin, © OpenStreetMap<br>
   </details>
  </footer>
 </div>
@@ -1034,8 +1034,7 @@ const SRC={ br:'Radar van het afgelopen kwartier plus 2 uur verwachting per 5 mi
  eu:'OPERA, de gezamenlijke radar van de Europese weerdiensten (waaronder Météo-France, DWD en KNMI): het afgelopen uur per 5 minuten. Daarna rekent de app zelf 1 uur vooruit ("verw.") door de buien door te schuiven in de richting waarin ze trekken; nieuwe of uitdovende buien ziet hij dan niet. De radar toont de sterkste echo boven elke plek; lichte regen kan soms verdampen voordat hij de grond haalt.',
  brf:'De gratis KNMI-kaart is even overbelast. Nu: radar plus 2 uur verwachting van Buienradar (KNMI-radar), per 5 minuten.',
  wk:'De echte wolken van de afgelopen 2 uur, uit het beeld van de Meteosat-satelliet (EUMETSAT) geknipt en op een heldere kaart gelegd. Groen land of blauwe zee betekent: daar schijnt overdag de zon. Blauw en paars is regen op hetzelfde moment, van de KNMI-radar en daarbuiten van de Europese radar OPERA. Sneeuw in de Alpen en Pyreneeën kan overdag op bewolking lijken. \'s Nachts komt de bewolking uit infrarood en het mistbeeld van de satelliet. Dat ziet ook de meeste lage wolken, maar minder zeker dan bij daglicht. Het nieuwste beeld loopt ongeveer 20 minuten achter.',
- wd:'Windverwachting per uur op 10 meter hoogte (KNMI HARMONIE en ECMWF via Open-Meteo). De lijntjes bewegen mee met de wind, de kleur is de windkracht in Beaufort.',
- nw:'KNMI en Buienradar niet bereikbaar: radarcomposiet van VMM, KNMI en DWD via Noodweer Benelux, afgelopen 2 uur per 5 minuten.'};
+ wd:'Windverwachting per uur op 10 meter hoogte (KNMI HARMONIE en ECMWF via Open-Meteo). De lijntjes bewegen mee met de wind, de kleur is de windkracht in Beaufort.'};
 function setRadar(r,refresh){curR=r;document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));
  $('rv').hidden=false;$('leg').hidden=r==='fr'||r==='wk';$('radarsrc').textContent=SRC[r]+(r==='wd'?'':LISRC);
  if(r==='rv'||r==='fr'||r==='br'||r==='wd'||r==='wk'){const m=r;if(!window.L)return;const first=!map;if(first)initMap();map.invalidateSize();
@@ -1044,16 +1043,12 @@ function setRadar(r,refresh){curR=r;document.querySelectorAll('.tabs button').fo
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setRadar(b.dataset.r));
 const LISRC=' Gele vlekken: bliksem van de afgelopen 15 minuten, gezien door de MTG-weersatelliet van EUMETSAT (loopt ongeveer een kwartier achter). Je ziet ze alleen bij de laatste gemeten beelden, niet bij de verwachting.';
 const LEG=[['#3ABEFF','Licht'],['#147EFF','Matig'],['#1242E0','Flink'],['#6C22D6','Zwaar'],['#D61896','Zeer zwaar'],['#FF2424','Extreem'],['#ffd23f','Bliksem','lt']];
-const NWB=[[46.451438,0.0064858],[55.9692016,16.281201]];
-const nwUrl=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0'),Y=d.getUTCFullYear(),M=p(d.getUTCMonth()+1),D=p(d.getUTCDate());
- return `https://noodweer-be-storage.b-cdn.net/radar/${Y}${M}${D}/radarcomposite_${String(Y).slice(2)}${M}${D}${p(d.getUTCHours())}${p(d.getUTCMinutes())}.png?v=${Math.ceil(Date.now()/3e5)}`};
-const probe=u=>new Promise(r=>{const i=new Image();i.referrerPolicy='no-referrer';i.onload=()=>r(true);i.onerror=()=>r(false);i.src=u});
+
 let overlay=null,rmode='rv';
 const FRB=[[39.466594,-9.965],[54.184031,14.561753]];
 /* bereik van de KNMI-radars (Herwijnen en Den Helder); in Frankrijk eerder overstappen op Météo-France */
 const knOK=()=>place.lon>=0&&Math.min(dist(place.lat,place.lon,51.837,5.138),dist(place.lat,place.lon,52.953,4.79))<=(inFR()?200:320);
-const nwOK=()=>place.lat>46.6&&place.lat<55.8&&place.lon>.2&&place.lon<16;
-const cover=()=>knOK()?'kn':nwOK()?'nw':'';
+const cover=()=>knOK()?'kn':'';
 let lastCov=null;
 let near=false,frAt=0;
 new IntersectionObserver(([e])=>{near=e.isIntersecting;if(near){if(!map)pickRadar();else freshR()}},{rootMargin:'150px 0px'}).observe(document.querySelector('.o-radar'));
@@ -1075,20 +1070,15 @@ function noImg(m,t){if(m!==rmode)return;stop();mfDraw(null);frames=[];if(overlay
 const RB={obs:''},farKN=()=>Math.min(dist(place.lat,place.lon,51.837,5.138),dist(place.lat,place.lon,52.953,4.79))>450;
 async function loadFrames(){if(rmode==='wd')return;const m=rmode,P=place;frAt=Date.now();let fr,bounds,op,src='Buienradar',alt=0;
  let eu=m==='rv'&&!knOK()&&inEU()?await euLatest():null;if(m!==rmode||P!==place)return;
- if(!eu&&m==='rv'&&!cover()&&!inFR())return noImg(m,'Buiten bereik van de radar');
+ if(!eu&&m==='rv'&&!cover()&&!inFR())return noImg(m,inEU()?'Nu geen beeld beschikbaar':'Buiten bereik van de radar');
  if(m==='br'){const r=await brFrames();if(!r)return noImg(m);fr=r;bounds=BRB;op=.85}
  else if(eu){src='OPERA Europa';fr=euList(eu);bounds=KNB;op=.9;$('radarsrc').textContent=SRC.eu+LISRC}
  else if(m==='rv'&&inFR()&&farKN()){const base=Math.floor((Date.now()-210e3)/3e5)*3e5;src='Météo-France';fr=Array.from({length:13},(_,i)=>({time:base-(12-i)*3e5,src:BLANK,rc:BLANK}));bounds=KNB;op=.9;$('radarsrc').textContent=SRC.rv+LISRC}
  else if(m==='wk'){src='EUMETSAT';fr=await wkFrames().catch(()=>null);if(!fr)return noImg(m);bounds=WKB;op=1}
- else if(m==='rv'&&cover()!=='nw'&&(fr=await knFrames().catch(()=>null))){bounds=KNB;op=.9;src='KNMI';if(inFR()&&!knOK())fr=fr.filter(f=>!f.fc);$('radarsrc').textContent=SRC.rv+LISRC}
- else if(m==='rv'&&cover()!=='nw'&&(fr=await brFrames().catch(()=>null))){bounds=BRB;op=.85;alt=1;$('radarsrc').textContent=SRC.brf+LISRC}
+ else if(m==='rv'&&(fr=await knFrames().catch(()=>null))){bounds=KNB;op=.9;src='KNMI';if(inFR()&&!knOK())fr=fr.filter(f=>!f.fc);$('radarsrc').textContent=SRC.rv+LISRC}
+ else if(m==='rv'&&(fr=await brFrames().catch(()=>null))){bounds=BRB;op=.85;alt=1;$('radarsrc').textContent=SRC.brf+LISRC}
  else if(m==='rv'&&inEU()&&(eu=await euLatest())){src='OPERA Europa';alt=1;fr=euList(eu);bounds=KNB;op=.9;$('radarsrc').textContent=SRC.eu+LISRC}
- else{ // terugval: Noodweer (beelden komen met ~10-25 min vertraging)
-  const far=cover()==='nw';if(m==='rv')$('radarsrc').textContent=(far?'Deze plek ligt buiten het bereik van de KNMI-radar. Je ziet de gecombineerde radar van VMM, KNMI en DWD via Noodweer Benelux, van de afgelopen 2 uur.':SRC.nw)+LISRC;src='Noodweer';alt=m==='rv'&&!far;
-  let t=Math.floor(Date.now()/3e5)*3e5,found=0;
-  for(let k=0;k<12&&!found;k++,t-=3e5)if(await probe(nwUrl(t)))found=t;
-  if(!found)return noImg(m)
-  fr=Array.from({length:24},(_,i)=>({time:found-(23-i)*3e5,src:nwUrl(found-(23-i)*3e5)}));bounds=NWB;op=.85}
+ else return noImg(m);
  if(m!==rmode)return;
  if(m==='rv'||m==='wk'){fr.forEach(f=>{const u=f.fc?0:euCache.get(f.time);f.mf=typeof u==='string'?u:null});if(eu)await euFrame(eu).then(u=>{fr[12].mf=u}).catch(()=>{})}
  if(m!==rmode||P!==place)return;
@@ -1240,7 +1230,7 @@ async function wkFrames(){const [ws,ly]=WKL.split(':');
  const out=Array.from({length:13},(_,i)=>{const t=last-(12-i)*6e5,src=q+'&time='+knIso(t),c=wkCache.get(src)||[];return {time:t,src,rsrc:rq+knIso(t),wk:1,rc:c[0]||null,rain:c[1],nokn:c[2],low:c[3]}});
  for(const [u,c] of wkCache)if(!out.some(f=>f.src===u)){wkCache.delete(u);setTimeout(()=>c.forEach(b=>typeof b==='string'&&b.startsWith('blob:')&&URL.revokeObjectURL(b)),4000)}
  return out}
-/* ---------- KNMI: radar (RTCOR) + neerslagverwachting, omgekleurd naar het Noodweer-palet ---------- */
+/* ---------- KNMI: radar (RTCOR) + neerslagverwachting, omgekleurd naar de eigen kleurschaal ---------- */
 const KNB=[[48.895298,0],[55.973562,10.856413]],KNH='https://anonymous.api.dataplatform.knmi.nl/wms/adaguc-server?SERVICE=WMS';
 const knIso=t=>new Date(t).toISOString().slice(0,19)+'Z',merc=(lat,lon)=>[lon*20037508.34/180,Math.log(Math.tan((90+lat)*Math.PI/360))*20037508.34/Math.PI];
 async function knDim(ds,name){const r=await fetch(`${KNH}&DATASET=${ds}&request=GetCapabilities`,{cache:'no-store'});if(!r.ok){knFail=Date.now();throw 0}const x=await r.text();
@@ -1258,7 +1248,7 @@ async function knFrames(){if(Date.now()-knFail<15*60e3)return null;const [now,re
 // KNMI-legendakleuren (mm/u per klasse)
 const KNC=[[152,216,250,.12],[29,169,244,.35],[49,183,254,.75],[7,129,242,1.5],[2,104,198,3.5],[255,212,109,7.5],[254,172,49,15],[220,81,69,30],[185,73,238,60]];
 function knMM(r,g,b){let best=1e9,mm=.12;for(const c of KNC){const e=(r-c[0])**2+(g-c[1])**2+(b-c[2])**2;if(e<best){best=e;mm=c[3]}}return mm}
-/* ---------- Buienradar: 2 uur vooruit, omgekleurd naar het Noodweer-palet ---------- */
+/* ---------- Buienradar: 2 uur vooruit, omgekleurd naar de eigen kleurschaal ---------- */
 const BRB=[[49.5,0],[54.8,10]],BRH='https://processing-cdn.buienradar.nl/processing/nl/rain/';
 const utcStamp=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0');return `${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}${p(d.getUTCHours())}${p(d.getUTCMinutes())}`};
 const headOk=u=>fetch(u,{method:'HEAD',cache:'no-store'}).then(r=>r.ok).catch(()=>false);
@@ -1268,7 +1258,7 @@ async function brFrames(){let t=Math.floor(Date.now()/3e5)*3e5,run=0;
  for(let i=-3;i<=0;i++)out.push({time:run+i*3e5,src:`${BRH}current/webm/${utcStamp(run+i*3e5)}.png`,rc:null});
  for(let i=1;i<=24;i++)out.push({time:run+i*3e5,src:`${BRH}forecast/runs/webm/${utcStamp(run)}/${utcStamp(run+i*3e5)}.png`,rc:null,fc:1});
  return out}
-// Buienradar-kleuren (legenda) -> mm/u, dan -> Noodweer-palet
+// Buienradar-kleuren (legenda) -> mm/u, dan -> eigen kleurschaal
 const BRA=[[239,240,255,.1],[228,229,255,.5],[77,93,255,3],[0,7,112,7.5],[254,22,0,30],[192,28,196,100]];
 const NWS=[[.1,'#3ABEFF'],[1,'#147EFF'],[3,'#1242E0'],[8,'#6C22D6'],[20,'#D61896'],[50,'#FF2424'],[100,'#96003C']]
  .map(([m,h])=>[Math.log(m),parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)]);
@@ -1634,7 +1624,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-31b';
+const APPV='2026-12-31c';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
