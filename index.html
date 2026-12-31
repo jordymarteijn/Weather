@@ -1039,7 +1039,7 @@ function setRadar(r,refresh){curR=r;document.querySelectorAll('.tabs button').fo
   if(first||m!==rmode){map.setView(m==='fr'&&!inFR()?[46.6,2.5]:[place.lat,place.lon],m==='fr'?(inFR()?7:5.5):m==='br'||m==='wk'?7.5:8)}else map.setView([place.lat,place.lon],map.getZoom());marker.setLatLng([place.lat,place.lon]);
   if(first||m!==rmode||refresh){const was=rmode;rmode=m;setLeg();setBase(m);if(m==='wd'){if(overlay)overlay.setOpacity(0);stop();loadWind()}else{if(was==='wd')stopWind();loadFrames()}}}}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setRadar(b.dataset.r));
-const LISRC=' Gele vlekken: bliksem van de afgelopen 15 minuten, gezien door de MTG-weersatelliet van EUMETSAT (loopt ongeveer een kwartier achter).';
+const LISRC=' Gele vlekken: bliksem van de afgelopen 15 minuten, gezien door de MTG-weersatelliet van EUMETSAT (loopt ongeveer een kwartier achter). Je ziet ze alleen bij de laatste gemeten beelden, niet bij de verwachting.';
 const LEG=[['#3ABEFF','Licht'],['#147EFF','Matig'],['#1242E0','Flink'],['#6C22D6','Zwaar'],['#D61896','Zeer zwaar'],['#FF2424','Extreem'],['#ffd23f','Bliksem','lt']];
 const NWB=[[46.451438,0.0064858],[55.9692016,16.281201]];
 const nwUrl=t=>{const d=new Date(t),p=n=>String(n).padStart(2,'0'),Y=d.getUTCFullYear(),M=p(d.getUTCMonth()+1),D=p(d.getUTCDate());
@@ -1095,7 +1095,7 @@ async function loadFrames(){if(rmode==='wd')return;const m=rmode,P=place;frAt=Da
  if(!overlay){overlay=L.imageOverlay(BLANK,bounds,{opacity:op,interactive:false}).addTo(map);overlay.getElement().referrerPolicy='no-referrer'}
  overlay.setBounds(L.latLngBounds(bounds));overlay.setOpacity(op);RB.bounds=bounds;
  const old=frames;frames=fr;if(m==='rv')MF.all=!!eu;setTimeout(()=>{const keep=new Set(fr.map(f=>f.rc));old.forEach(f=>{if(f.rc&&f.rc.startsWith('blob:')&&!f.wk&&!keep.has(f.rc))URL.revokeObjectURL(f.rc)})},3000);$('slide').max=fr.length-1;if(m==='rv'||m==='wk')euFill(fr,m);show(fr.some(f=>f.fc)?(fr.findIndex(f=>f.fc)-1+fr.length)%fr.length:fr.length-1);if(!timer)play()}
-function show(i){if(!frames.length)return;idx=i;const f=frames[i];
+function show(i){if(!frames.length)return;idx=i;const f=frames[i];liShow();
  if(rmode==='wd'){WD.hi=i;$('slide').value=i;$('rtime').textContent=new Date(f.time).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(i?' verw.':'');windBadge();return}
  if(f.rc!==undefined){if(rmode==='rv'&&RB.bounds){$('rbadge').innerHTML=f.fc?`<i></i>${f.eu?'OPERA doorgerekend':(f.kn?'KNMI':'Buienradar')+'-verwachting'+(f.mf?' + OPERA doorgerekend':'')}`:RB.obs;if(MF.all&&!f.mf)$('rbadge').innerHTML='<i></i>Beeld wordt geladen';mfClip(RB.bounds,!!f.mf&&!!mfImg(f.mf).ok);mfDraw(f.mf||null)}else{mfClip(null,false);if(f.wk){MF.all=!!f.nokn;mfClip(KNB,!!f.mf&&!!mfImg(f.mf).ok,rainO);mfDraw(f.mf||null)}}
  const put=()=>{overlay.setUrl(f.rc);if(f.wk&&RB.obs)$('rbadge').innerHTML=f.low&&wkAt(f.time)<.08?'<i></i>EUMETSAT <small>· lage wolken onzeker</small>':RB.obs;if(f.wk&&rainO)rainO.setUrl(f.rain||BLANK)};if(f.rc)put();else{brColor(f).then(()=>{if(frames[idx]===f&&f.rc)put()})}}else{overlay.setUrl(f.src)}
@@ -1354,8 +1354,15 @@ async function loadLightning(){try{
   const when=new Date(near.t+3e5).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
   box.innerHTML=`<div class="alert storm">${BOLT}<div><b>${km<=8?'Onweer boven of vlak bij je locatie':`Onweer op ${km} km ten ${['noorden','noordoosten','oosten','zuidoosten','zuiden','zuidwesten','westen','noordwesten'][Math.round(br/45)%8]}`}</b><small>Bliksem gezien tot ${when} door de MTG-weersatelliet${n>3?' · veel ontladingen in de buurt':''}</small></div></div>`}
  else box.innerHTML='';
- drawLightningMap();
-}catch(e){}}
+ drawLightningMap();liStale();
+}catch(e){liStale()}}
+/* bliksem hoort bij een moment: alleen tonen bij gemeten beelden uit dezelfde minuten, niet bij de verwachting of oudere beelden */
+let liDrawn=0;
+function liShow(){const p=map&&map.getPane('lightning');if(!p)return;const f=frames[idx];
+ p.style.display=liDrawn&&f&&rmode!=='wd'&&!f.fc&&f.time>=liDrawn-10*6e4&&Date.now()-liDrawn<40*6e4?'':'none'}
+/* geen verse gegevens meer: oude bliksem en onweersmelding weghalen */
+function liStale(){if(liT&&Date.now()-liT<40*6e4)return;fx.near=false;const b=$('alstorm');if(b)b.innerHTML='';liShow()}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){liStale();if(Date.now()-liAt>4*6e4)loadLightning()}});
 async function drawLightningMap(){if(!map||!map.getPane('lightning'))return;try{
  const t=await liLatest();if(!t)return;
  const b=map.getBounds(),sz=map.getSize(),W=Math.max(64,Math.round(sz.x/2)),H=Math.max(64,Math.round(sz.y/2));
@@ -1368,10 +1375,10 @@ async function drawLightningMap(){if(!map||!map.getPane('lightning'))return;try{
   if(!hit)continue;any=1;const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').putImageData(im,0,0);
   og.save();og.shadowColor=k?'rgba(255,140,40,.9)':'rgba(255,220,90,1)';og.shadowBlur=k?4:7;og.drawImage(c,0,0);og.restore()}
  if(drawLightningMap.ov){map.removeLayer(drawLightningMap.ov);drawLightningMap.ov=null}
- if(!any)return;
+ if(!any){liDrawn=0;return}
  const url=await new Promise(r=>out.toBlob(x=>r(URL.createObjectURL(x))));
  if(liBlob)URL.revokeObjectURL(liBlob);liBlob=url;
- drawLightningMap.ov=L.imageOverlay(url,b,{pane:'lightning',opacity:.95,interactive:false}).addTo(map);
+ drawLightningMap.ov=L.imageOverlay(url,b,{pane:'lightning',opacity:.95,interactive:false}).addTo(map);liDrawn=t;liShow();
 }catch(e){}}
 setInterval(()=>{if(!document.hidden)loadLightning()},5*60e3);
 
@@ -1624,7 +1631,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-30b';
+const APPV='2026-12-31a';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
