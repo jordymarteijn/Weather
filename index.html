@@ -314,6 +314,7 @@ footer{margin-top:26px;font-size:13px}footer details{margin-top:10px}footer summ
      <div class="leg" id="leg"></div><div class="rbadge" id="rbadge" hidden></div></div>
    </div>
    <p class="info" id="radarsrc"></p>
+   <p class="matt" id="xcred" hidden>Bliksem: <a href="https://www.xweather.com/" target="_blank" rel="noopener" style="color:inherit" title="Powered by Vaisala Xweather">Powered by Vaisala Xweather</a></p>
    <p class="matt">Kaart © Esri, HERE, Garmin, OpenStreetMap, Maxar</p>
   </section>
 
@@ -407,13 +408,18 @@ footer{margin-top:26px;font-size:13px}footer details{margin-top:10px}footer summ
   <h2 style="font-size:16px;color:#fff">KNMI-waarschuwingen</h2>
   <p class="sub">De officiële codes geel, oranje en rood van het KNMI komen via Weerlive. Vraag gratis een sleutel aan op <a href="https://weerlive.nl/api/toegang/index.php" style="color:#fff">weerlive.nl</a> en plak hem hieronder. Hij blijft alleen op dit apparaat bewaard.</p>
   <input id="wkey" type="text" autocomplete="off" spellcheck="false" placeholder="Weerlive API-sleutel" aria-label="Weerlive API-sleutel">
+  <h2 style="font-size:16px;color:#fff;margin-top:22px">Losse blikseminslagen</h2>
+  <p class="sub">Zonder sleutel zie je bliksem van de satelliet, in grove vlakken. Met een gratis account van <a href="https://www.xweather.com/products/weather-api" style="color:#fff">Vaisala Xweather</a> zie je losse inslagen tot 100 km. Maak daar een app aan met het domein <b>jordymarteijn.github.io</b> en plak de twee codes hieronder. Ze blijven alleen op dit apparaat bewaard.</p>
+  <input id="xid" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Client ID" aria-label="Xweather Client ID">
+  <input id="xsec" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Client Secret" aria-label="Xweather Client Secret" style="margin-top:8px">
+  <p class="sub" id="xmsg" role="status" style="margin-top:8px"></p>
   <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button id="wcancel">Annuleren</button><button id="wsave" class="primary">Opslaan</button></div>
  </div>
  <footer>
   <div><span id="upd"></span> · <button id="openset" class="linkbtn">Instellingen</button></div>
   <details><summary>Bronnen en licenties</summary>
   Verwachtingen: <a href="https://www.knmi.nl">KNMI</a> HARMONIE-AROME, <a href="https://meteofrance.com">Météo-France</a> AROME, <a href="https://www.dwd.de">DWD</a> ICON-D2 en <a href="https://www.ecmwf.int">ECMWF</a>-ensemble via <a href="https://open-meteo.com">Open-Meteo</a> (CC BY 4.0) · Getij: <a href="https://waterinfo.rws.nl">Rijkswaterstaat</a> (Vlissingen) en Open-Meteo Marine · Luchtkwaliteit en pollen: <a href="https://atmosphere.copernicus.eu">Copernicus CAMS</a><br>
-  Metingen en weerbericht: <a href="https://www.buienradar.nl">Buienradar</a> (KNMI-stations) · Dagwaarden: <a href="https://www.knmi.nl">KNMI</a> · Waarschuwingen: KNMI via <a href="https://weerlive.nl">Weerlive</a><br>Radar en neerslagverwachting: <a href="https://dataplatform.knmi.nl">KNMI</a> (CC BY 4.0) · <a href="https://www.buienradar.nl">Buienradar</a> · <a href="https://www.eumetnet.eu">EUMETNET OPERA</a> (CC BY 4.0) · Bliksem: © <a href="https://www.eumetsat.int">EUMETSAT</a> (MTG Lightning Imager) · Kaart © <a href="https://www.esri.com">Esri</a>, HERE, Garmin, © OpenStreetMap<br>
+  Metingen en weerbericht: <a href="https://www.buienradar.nl">Buienradar</a> (KNMI-stations) · Dagwaarden: <a href="https://www.knmi.nl">KNMI</a> · Waarschuwingen: KNMI via <a href="https://weerlive.nl">Weerlive</a><br>Radar en neerslagverwachting: <a href="https://dataplatform.knmi.nl">KNMI</a> (CC BY 4.0) · <a href="https://www.buienradar.nl">Buienradar</a> · <a href="https://www.eumetnet.eu">EUMETNET OPERA</a> (CC BY 4.0) · Bliksem: © <a href="https://www.eumetsat.int">EUMETSAT</a> (MTG Lightning Imager), losse inslagen met eigen sleutel via <a href="https://www.xweather.com/">Vaisala Xweather</a> · Kaart © <a href="https://www.esri.com">Esri</a>, HERE, Garmin, © OpenStreetMap<br>
   </details>
  </footer>
 </div>
@@ -975,8 +981,8 @@ function renderWarn(w){const box=$('warn');box.innerHTML='';
  if(l.ltekst&&(WCOL[now]||WCOL[next]))html+=`<p class="warnt">${esc(l.ltekst)}</p>`;
  box.innerHTML=html;
 }
-function openSettings(){$('setp').hidden=false;$('wkey').value=WKEY;$('wkey').focus()}
-$('wsave').onclick=()=>{WKEY=$('wkey').value.trim();try{localStorage.setItem('weer-wkey',WKEY)}catch(e){}$('setp').hidden=true;load()};
+function openSettings(){$('setp').hidden=false;$('wkey').value=WKEY;$('xid').value=XK.id;$('xsec').value=XK.sec;xMsg();if(!WKEY)$('wkey').focus()}
+$('wsave').onclick=async()=>{if(!await xSave())return;WKEY=$('wkey').value.trim();try{localStorage.setItem('weer-wkey',WKEY)}catch(e){}$('setp').hidden=true;load()};
 $('wcancel').onclick=()=>{$('setp').hidden=true};
 $('openset').onclick=openSettings;
 
@@ -1036,7 +1042,7 @@ function setRadar(r,refresh){curR=r;document.querySelectorAll('.tabs button').fo
   if(first||m!==rmode){map.setView(m==='fr'&&!inFR()?[46.6,2.5]:[place.lat,place.lon],m==='fr'?(inFR()?7:5.5):m==='br'||m==='wk'?7.5:8)}else map.setView([place.lat,place.lon],map.getZoom());marker.setLatLng([place.lat,place.lon]);
   if(first||m!==rmode||refresh){const was=rmode;rmode=m;setLeg();setBase(m);if(m==='wd'){if(overlay)overlay.setOpacity(0);stop();loadWind()}else{if(was==='wd')stopWind();loadFrames()}}}}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>setRadar(b.dataset.r));
-const LISRC=' Gele vlekken: bliksem van de afgelopen 15 minuten, gezien door de MTG-weersatelliet van EUMETSAT (loopt ongeveer een kwartier achter). Je ziet ze alleen bij de laatste gemeten beelden, niet bij de verwachting.';
+const LISRC=' Gele vlekken: bliksem van de afgelopen 15 minuten, gezien door de MTG-weersatelliet van EUMETSAT (loopt ongeveer een kwartier achter). Heb je bij Instellingen codes van Xweather ingevuld, dan zie je bij onweer binnen 100 km ook losse inslagen als punten: groot is naar de grond, klein is binnen de wolk, geel is het nieuwst. Je ziet ze alleen bij de laatste gemeten beelden, niet bij de verwachting.';
 const LEG=[['#3ABEFF','Licht'],['#147EFF','Matig'],['#1242E0','Flink'],['#6C22D6','Zwaar'],['#D61896','Zeer zwaar'],['#FF2424','Extreem'],['#ffd23f','Bliksem','lt']];
 
 let overlay=null,rmode='rv';
@@ -1080,7 +1086,7 @@ async function loadFrames(){if(rmode==='wd')return;const m=rmode,P=place;frAt=Da
  if(!overlay){overlay=L.imageOverlay(BLANK,bounds,{opacity:op,interactive:false}).addTo(map);overlay.getElement().referrerPolicy='no-referrer'}
  overlay.setBounds(L.latLngBounds(bounds));overlay.setOpacity(op);RB.bounds=bounds;
  const old=frames;frames=fr;if(m==='rv')MF.all=!!eu;setTimeout(()=>{const keep=new Set(fr.map(f=>f.rc));old.forEach(f=>{if(f.rc&&f.rc.startsWith('blob:')&&!f.wk&&!keep.has(f.rc))URL.revokeObjectURL(f.rc)})},3000);$('slide').max=fr.length-1;if(m==='rv'||m==='wk')euFill(fr,m);show(fr.some(f=>f.fc)?(fr.findIndex(f=>f.fc)-1+fr.length)%fr.length:fr.length-1);if(!timer)play()}
-function show(i){if(!frames.length)return;idx=i;const f=frames[i];liShow();
+function show(i){if(!frames.length)return;idx=i;const f=frames[i];liShow();xDraw();
  if(rmode==='wd'){WD.hi=i;$('slide').value=i;$('rtime').textContent=new Date(f.time).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+(i?' verw.':'');windBadge();return}
  if(f.rc!==undefined){if(rmode==='rv'&&RB.bounds){$('rbadge').innerHTML=f.fc?`<i></i>${f.eu?'OPERA doorgerekend':(f.kn?'KNMI':'Buienradar')+'-verwachting'+(f.mf?' + OPERA doorgerekend':'')}`:RB.obs;if(MF.all&&!f.mf)$('rbadge').innerHTML='<i></i>Beeld wordt geladen';mfClip(RB.bounds,!!f.mf&&!!mfImg(f.mf).ok);mfDraw(f.mf||null)}else{mfClip(null,false);if(f.wk){MF.all=!!f.nokn;mfClip(KNB,!!f.mf&&!!mfImg(f.mf).ok,rainO);mfDraw(f.mf||null)}}
  const put=()=>{overlay.setUrl(f.rc);if(f.wk&&RB.obs)$('rbadge').innerHTML=f.low&&wkAt(f.time)<.08?'<i></i>EUMETSAT <small>· lage wolken onzeker</small>':RB.obs;if(f.wk&&rainO)rainO.setUrl(f.rain||BLANK)};if(f.rc)put();else{brColor(f).then(()=>{if(frames[idx]===f&&f.rc)put()})}}else{overlay.setUrl(f.src)}
@@ -1338,6 +1344,7 @@ async function loadLightning(){try{
   const when=new Date(near.t+3e5).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
   box.innerHTML=`<div class="alert storm">${BOLT}<div><b>${km<=8?'Onweer boven of vlak bij je locatie':`Onweer op ${km} km ten ${['noorden','noordoosten','oosten','zuidoosten','zuiden','zuidwesten','westen','noordwesten'][Math.round(br/45)%8]}`}</b><small>Bliksem gezien tot ${when} door de MTG-weersatelliet${n>3?' · veel ontladingen in de buurt':''}</small></div></div>`}
  else box.innerHTML='';
+ xSat=near&&near.km<=130?Date.now():0;xBox();xLoad();
  drawLightningMap();liStale();
 }catch(e){liStale()}}
 /* bliksem hoort bij een moment: alleen tonen bij gemeten beelden uit dezelfde minuten, niet bij de verwachting of oudere beelden */
@@ -1345,7 +1352,7 @@ let liDrawn=0;
 function liShow(){const p=map&&map.getPane('lightning');if(!p)return;const f=frames[idx];
  p.style.display=liDrawn&&f&&rmode!=='wd'&&!f.fc&&f.time>=liDrawn-10*6e4&&Date.now()-liDrawn<40*6e4?'':'none'}
 /* geen verse gegevens meer: oude bliksem en onweersmelding weghalen */
-function liStale(){if(liT&&Date.now()-liT<40*6e4)return;fx.near=false;const b=$('alstorm');if(b)b.innerHTML='';liShow()}
+function liStale(){if(liT&&Date.now()-liT<40*6e4)return;fx.near=false;const b=$('alstorm');if(b)b.innerHTML='';xBox();liShow()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden){liStale();if(Date.now()-liAt>4*6e4)loadLightning()}});
 async function drawLightningMap(){if(!map||!map.getPane('lightning'))return;try{
  const t=await liLatest();if(!t)return;
@@ -1365,6 +1372,39 @@ async function drawLightningMap(){if(!map||!map.getPane('lightning'))return;try{
  drawLightningMap.ov=L.imageOverlay(url,b,{pane:'lightning',opacity:.95,interactive:false}).addTo(map);liDrawn=t;liShow();
 }catch(e){}}
 setInterval(()=>{if(!document.hidden)loadLightning()},5*60e3);
+/* ---------- losse inslagen: Vaisala Xweather, met de eigen gratis sleutel van de gebruiker (alleen op dit apparaat) ----------
+   15.000 punten per maand, 10 per verzoek. Daarom alleen vragen als de satelliet bliksem ziet, het onweert of er een zware bui is,
+   hooguit eens per 5 minuten (zover kijkt een verzoek terug), en stoppen bij 1400 verzoeken per maand */
+let XK={id:'',sec:''},xSat=0,xAt=0,xBusy=false,xHits=new Map(),xKey='',xLay=null;try{XK={...XK,...JSON.parse(localStorage.getItem('weer-xw')||'{}')}}catch(e){}
+const xMon=()=>new Date().toISOString().slice(0,7);
+function xCount(add){let c={m:xMon(),n:0};try{const o=JSON.parse(localStorage.getItem('weer-xwn')||'null');if(o&&o.m===c.m)c=o}catch(e){}if(add){c.n++;try{localStorage.setItem('weer-xwn',JSON.stringify(c))}catch(e){}}return c.n}
+async function xAsk(k,la,lo){xCount(1);let r;try{r=await fetch(`https://data.api.xweather.com/lightning/closest?p=${la.toFixed(3)},${lo.toFixed(3)}&radius=100km&limit=1000&filter=all&format=json&client_id=${encodeURIComponent(k.id)}&client_secret=${encodeURIComponent(k.sec)}`)}catch(e){throw 'net'}
+ const d=await r.json().catch(()=>null),c=d?.error?.code||'';if(!d)throw 'net';
+ if(d.success===false||(c&&!/^warn_/.test(c)))throw c||'fout';
+ return (Array.isArray(d.response)?d.response:d.response?[d.response]:[]).filter(x=>x?.loc&&x.ob?.timestamp).map(x=>({id:x.id||x.ob.timestamp+'/'+x.loc.lat+'/'+x.loc.long,la:+x.loc.lat,lo:+x.loc.long,t:x.ob.timestamp*1e3,cg:String(x.ob.pulse?.type||'').toLowerCase()==='cg'}))}
+function xMsg(t){$('xmsg').textContent=t??(XK.id?`Deze maand ${xCount()} van de ongeveer 1500 gratis verzoeken gebruikt op dit apparaat.`:'')}
+async function xSave(){const k={id:$('xid').value.trim(),sec:$('xsec').value.trim()};
+ if(k.id===XK.id&&k.sec===XK.sec)return true;
+ if(k.id||k.sec){if(!k.id||!k.sec){xMsg('Vul beide codes in, of laat ze allebei leeg.');return false}
+  xMsg('Codes controleren…');try{await xAsk(k,place.lat,place.lon)}catch(e){xMsg(e==='net'?'Xweather is niet bereikbaar. Probeer het later nog eens.':/namespace/.test(e)?'De codes kloppen, maar het domein niet. Vul bij Xweather jordymarteijn.github.io in.':/maxhits/.test(e)?'De gratis verzoeken zijn op.':`Xweather accepteert deze codes niet (${e}).`);return false}}
+ XK=k;xHits.clear();xAt=0;try{k.id?localStorage.setItem('weer-xw',JSON.stringify(k)):localStorage.removeItem('weer-xw')}catch(e){}xBox();xDraw();return true}
+async function xLoad(){if(!XK.id||xBusy||document.hidden)return;const now=Date.now(),key=pkey();if(xKey!==key){xKey=key;xHits.clear();xAt=0}
+ const last=Math.max(0,...[...xHits.values()].map(h=>h.t)),storm=NOWW&&NOWW.key===key&&kind(NOWW.code)==='thunder',heavy=rainRad&&rainPts&&now-rainAt<12*6e4&&rainPts.slice(0,7).some(p=>p.mm>=15);
+ if(!(xSat&&now-xSat<20*6e4||now-last<20*6e4||storm||heavy)||now-xAt<285e3||xCount()>=1400)return;
+ xAt=now;xBusy=true;try{const a=await xAsk(XK,place.lat,place.lon);if(xKey===key){for(const h of a)xHits.set(h.id,h);for(const [i,h] of xHits)if(now-h.t>65*6e4)xHits.delete(i);xBox();xDraw()}}catch(e){}xBusy=false}
+/* melding op basis van losse inslagen: preciezer en verser dan de satelliet */
+function xBox(){$('xcred').hidden=!XK.id;if(!XK.id||xKey!==pkey())return;const now=Date.now(),r=[...xHits.values()].filter(h=>now-h.t<20*6e4);if(!r.length)return;
+ let b=null,lt=0;for(const h of r){const km=dist(place.lat,place.lon,h.la,h.lo);if(!b||km<b.km)b={km,h};lt=Math.max(lt,h.t)}
+ fx.near=r.some(h=>now-h.t<10*6e4&&dist(place.lat,place.lon,h.la,h.lo)<=20);
+ const br=(Math.atan2((b.h.lo-place.lon)*Math.cos(place.lat*Math.PI/180),b.h.la-place.lat)*180/Math.PI+360)%360,km=Math.round(b.km),ck=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
+ $('alstorm').innerHTML=`<div class="alert storm"><svg viewBox="0 0 24 24" class="pulse"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#ffe680" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg><div><b>${km<=3?'Onweer boven of vlak bij je locatie':`Onweer op ${km} km ten ${['noorden','noordoosten','oosten','zuidoosten','zuiden','zuidwesten','westen','noordwesten'][Math.round(br/45)%8]}`}</b><small>${r.length===1?'1 ontlading':r.length+' ontladingen'} binnen 100 km in 20 minuten · laatste om ${ck(lt)}</small></div></div>`}
+/* punten op de kaart: bij elk gemeten beeld de inslagen van het kwartier ervoor, bij het laatste beeld alles tot nu */
+function xDraw(){if(!map||!window.L)return;if(!map.getPane('inslag')){const p=map.createPane('inslag');p.style.zIndex=645;p.style.pointerEvents='none'}
+ const f=frames[idx],pn=map.getPane('inslag');if(!f||f.fc||rmode==='wd'||!xHits.size||xKey!==pkey()){pn.style.display='none';map.getPane('lightning').style.opacity='';return}
+ pn.style.display='';map.getPane('lightning').style.opacity=.35;const lastObs=!frames.some((g,i)=>i>idx&&!g.fc),to=lastObs?Date.now():f.time+15e4,from=f.time-15*6e4;
+ if(!xLay)xLay=L.layerGroup().addTo(map);xLay.clearLayers();const rd=xDraw.r||(xDraw.r=L.canvas({pane:'inslag',padding:.3}));
+ for(const h of [...xHits.values()].sort((a,b)=>a.t-b.t)){if(h.t<=from||h.t>to)continue;const a=(to-h.t)/6e4;
+  L.circleMarker([h.la,h.lo],{renderer:rd,pane:'inslag',interactive:false,radius:h.cg?5:3.2,weight:h.cg?1.5:.8,color:'#3a1500',fillColor:a<5?'#fffbd0':a<10?'#ffc43c':'#ff7828',fillOpacity:a<5?1:.85}).addTo(xLay)}}
 
 /* ---------- maan (berekend, naar SunCalc) ---------- */
 const RADm=Math.PI/180,OBL=RADm*23.4397,mDays=d=>d.valueOf()/864e5-.5+2440588-2451545;
@@ -1615,7 +1655,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-31d';
+const APPV='2026-12-31e';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
