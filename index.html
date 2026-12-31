@@ -314,7 +314,7 @@ footer{margin-top:26px;font-size:13px}footer details{margin-top:10px}footer summ
      <div class="leg" id="leg"></div><div class="rbadge" id="rbadge" hidden></div></div>
    </div>
    <p class="info" id="radarsrc"></p>
-   <p class="matt" id="xcred" hidden><span id="xstat"></span><a href="https://www.xweather.com/" target="_blank" rel="noopener" style="color:inherit" title="Powered by Vaisala Xweather">Powered by Vaisala Xweather</a></p>
+   <p class="matt" id="xcred" hidden><button id="xgo" type="button" hidden style="display:block;width:100%;text-align:left;font:inherit;font-size:14px;line-height:1.4;color:#fff;background:rgba(255,196,60,.16);border:1px solid rgba(255,196,60,.45);border-radius:12px;padding:10px 12px;margin:4px 0 8px"></button><span id="xstat"></span><a href="https://www.xweather.com/" target="_blank" rel="noopener" style="color:inherit" title="Powered by Vaisala Xweather">Powered by Vaisala Xweather</a></p>
    <p class="matt">Kaart © Esri, HERE, Garmin, OpenStreetMap, Maxar</p>
   </section>
 
@@ -1397,21 +1397,29 @@ async function xLoad(){if(!XK.id||xBusy||document.hidden)return;const now=Date.n
   /* na een gat (app net geopend) ook de 20 minuten ervoor proberen; mag dat niet met het gratis account, dan alleen de laatste 5 */
   if(xBack&&now-xOk>9*6e4)try{a=await xAsk(XK,place.lat,place.lon,'&from=-20minutes&to=now')}catch(e){if(e==='net'||/maxhits|client|namespace/.test(e))throw e;xBack=false}
   if(!a)a=await xAsk(XK,place.lat,place.lon);if(xKey===key){xOk=now;xErr='';for(const h of a)xHits.set(h.id,h);for(const [i,h] of xHits)if(now-h.t>65*6e4)xHits.delete(i);xBox();xDraw()}}catch(e){if(xKey===key)xErr=/maxhits/.test(e)?'tegoed op':e==='net'?'niet bereikbaar':`fout ${e}`}xBusy=false;xStat()}
-function xStat(){if(!XK.id)return;const now=Date.now(),n=xKey===pkey()?[...xHits.values()].filter(h=>now-h.t<60*6e4).length:0,ck=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
- $('xstat').textContent=(xErr?`Losse inslagen: ${xErr}`:xCount()>=1400?'Losse inslagen: gratis verzoeken van deze maand zijn op':n?`${n} ${n===1?'inslag':'inslagen'} binnen 100 km in het afgelopen uur`:xOk&&now-xOk<10*6e4?`Geen losse inslagen binnen 100 km in de 5 minuten voor ${ck(xOk)}`:'Losse inslagen staan aan, geen onweer in de buurt gezien')+' · '}
+const xHour=()=>xKey===pkey()?[...xHits.values()].filter(h=>Date.now()-h.t<60*6e4):[];
+function xStat(){if(!XK.id)return;const now=Date.now(),hs=xHour(),n=hs.length,ck=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}),go=$('xgo');
+ go.hidden=!n;go.style.display=n?'block':'none';if(n){const km=Math.round(Math.min(...hs.map(h=>dist(place.lat,place.lon,h.la,h.lo))));go.innerHTML=`<b>${n} ${n===1?'inslag':'inslagen'}</b> in het afgelopen uur · laatste ${ck(Math.max(...hs.map(h=>h.t)))} · dichtstbij ${km} km<br><u>Toon op de kaart</u>`}
+ const t=xErr?`Losse inslagen: ${xErr}`:xCount()>=1400?'Losse inslagen: gratis verzoeken van deze maand zijn op':n?'':xOk&&now-xOk<10*6e4?`Geen losse inslagen binnen 100 km in de 5 minuten voor ${ck(xOk)}`:'Losse inslagen staan aan, geen onweer in de buurt gezien';$('xstat').textContent=t?t+' · ':''}
+/* stilzetten op het nieuwste gemeten beeld en alle inslagen in beeld brengen */
+$('xgo').onclick=()=>{const hs=xHour();if(!hs.length||!map)return;const was=frames,wd=rmode==='wd';if(wd)document.querySelector('.tabs button[data-r=rv]')?.click();
+ const go=()=>{stop();let k=-1;frames.forEach((f,i)=>{if(!f.fc)k=i});if(k>=0)show(k);map.fitBounds(L.latLngBounds([[place.lat,place.lon],...hs.map(h=>[h.la,h.lo])]),{paddingTopLeft:[55,60],paddingBottomRight:[45,95],maxZoom:10})};
+ if(was===frames&&wd){let n=0;const w=setInterval(()=>{if(frames!==was&&rmode!=='wd'||++n>40){clearInterval(w);if(rmode!=='wd')go()}},200)}else go();$('map').scrollIntoView({block:'center',behavior:'smooth'})};
 /* melding op basis van losse inslagen: preciezer en verser dan de satelliet */
 function xBox(){$('xcred').hidden=!XK.id;xStat();if(!XK.id||xKey!==pkey())return;const now=Date.now(),r=[...xHits.values()].filter(h=>now-h.t<20*6e4);if(!r.length)return;
  let b=null,lt=0;for(const h of r){const km=dist(place.lat,place.lon,h.la,h.lo);if(!b||km<b.km)b={km,h};lt=Math.max(lt,h.t)}
  fx.near=r.some(h=>now-h.t<10*6e4&&dist(place.lat,place.lon,h.la,h.lo)<=20);
  const br=(Math.atan2((b.h.lo-place.lon)*Math.cos(place.lat*Math.PI/180),b.h.la-place.lat)*180/Math.PI+360)%360,km=Math.round(b.km),ck=t=>new Date(t).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
  $('alstorm').innerHTML=`<div class="alert storm"><svg viewBox="0 0 24 24" class="pulse"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#ffe680" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg><div><b>${km<=3?'Onweer boven of vlak bij je locatie':`Onweer op ${km} km ten ${['noorden','noordoosten','oosten','zuidoosten','zuiden','zuidwesten','westen','noordwesten'][Math.round(br/45)%8]}`}</b><small>${r.length===1?'1 ontlading':r.length+' ontladingen'} binnen 100 km in 20 minuten · laatste om ${ck(lt)}</small></div></div>`}
-/* punten op de kaart: bij elk gemeten beeld de inslagen van het kwartier ervoor, bij het laatste beeld alles tot nu */
+/* punten op de kaart: bij elk gemeten beeld de inslagen van het kwartier ervoor, bij het laatste gemeten beeld het hele afgelopen uur */
 function xDraw(){if(!map||!window.L)return;if(!map.getPane('inslag')){const p=map.createPane('inslag');p.style.zIndex=645;p.style.pointerEvents='none'}
  const f=frames[idx],pn=map.getPane('inslag');if(!f||f.fc||rmode==='wd'||!xHits.size||xKey!==pkey()){pn.style.display='none';map.getPane('lightning').style.opacity='';return}
- pn.style.display='';map.getPane('lightning').style.opacity=.35;const lastObs=!frames.some((g,i)=>i>idx&&!g.fc),to=lastObs?Date.now():f.time+15e4,from=f.time-15*6e4;
+ pn.style.display='';map.getPane('lightning').style.opacity=.35;const lastObs=!frames.some((g,i)=>i>idx&&!g.fc),to=lastObs?Date.now():f.time+15e4,from=lastObs?to-60*6e4:f.time-15*6e4;
  if(!xLay)xLay=L.layerGroup().addTo(map);xLay.clearLayers();const rd=xDraw.r||(xDraw.r=L.canvas({pane:'inslag',padding:.3}));
  for(const h of [...xHits.values()].sort((a,b)=>a.t-b.t)){if(h.t<=from||h.t>to)continue;const a=(to-h.t)/6e4;
-  L.circleMarker([h.la,h.lo],{renderer:rd,pane:'inslag',interactive:false,radius:h.cg?5:3.2,weight:h.cg?1.5:.8,color:'#3a1500',fillColor:a<5?'#fffbd0':a<10?'#ffc43c':'#ff7828',fillOpacity:a<5?1:.85}).addTo(xLay)}}
+  const few=xHits.size<=40?1.5:1,c=a<5?'#fff36b':a<15?'#ffc43c':'#ff7828',o={renderer:rd,pane:'inslag',interactive:false};
+  if(few>1)L.circleMarker([h.la,h.lo],{...o,radius:h.cg?14:11,stroke:false,fillColor:c,fillOpacity:.28}).addTo(xLay);
+  L.circleMarker([h.la,h.lo],{...o,radius:(h.cg?5:3.4)*few,weight:h.cg?2:1.2,color:few>1?'#fff':'#3a1500',fillColor:c,fillOpacity:1}).addTo(xLay)}}
 
 /* ---------- maan (berekend, naar SunCalc) ---------- */
 const RADm=Math.PI/180,OBL=RADm*23.4397,mDays=d=>d.valueOf()/864e5-.5+2440588-2451545;
@@ -1662,7 +1670,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-31h';
+const APPV='2026-12-31i';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
