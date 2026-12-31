@@ -156,8 +156,6 @@ footer a{color:inherit}
 .alert{display:flex;align-items:center;gap:12px;max-width:620px;margin:14px auto 0;padding:12px 16px;border-radius:18px;text-align:left;font-size:14px;line-height:1.35;background:linear-gradient(135deg,rgba(70,140,255,.62),rgba(40,80,200,.5));border:1px solid rgba(170,205,255,.5);box-shadow:0 8px 30px rgba(0,0,0,.25);text-shadow:none;animation:fade .6s ease both;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .alert.storm{background:linear-gradient(135deg,rgba(255,176,40,.66),rgba(210,80,20,.55));border-color:rgba(255,215,130,.55)}
 .alert.calm{background:rgba(40,70,130,.45)}
-.alert.storm a{display:inline-block;color:#fff;font-weight:600;padding:8px 0 2px;text-underline-offset:3px}
-.stormlink{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;margin-top:12px;padding:0 16px;border-radius:14px;background:rgba(255,255,255,.09);color:#fff;text-decoration:none;font-weight:600;font-size:15px}.stormlink small{font-weight:500;font-size:13px;color:rgba(255,255,255,.78)}.stormlink:active{background:rgba(255,255,255,.18)}.stormlink:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .alert svg{width:30px;height:30px;flex:none}.alert b{display:block;font-size:16px}.alert small{color:rgba(255,255,255,.85)}
 .alert .pulse{animation:pulse 1.6s ease-in-out infinite;transform-origin:center}
 @keyframes pulse{50%{transform:scale(1.14);opacity:.75}}
@@ -260,7 +258,7 @@ footer{margin-top:26px;font-size:13px}footer details{margin-top:10px}footer summ
 <body>
 <div id="bg"></div><canvas id="gl" hidden></canvas><canvas id="sky"></canvas><canvas id="glass" aria-hidden="true"></canvas><div id="flash"></div>
 <button class="mini" id="mini" type="button" aria-hidden="true" tabindex="-1"></button>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="mfkleur" color-interpolation-filters="sRGB" x="0" y="0" width="1" height="1"><feColorMatrix values="1 -.6 -1 0 0  .1 .35 -.5 0 .5  0 0 0 0 0  0 0 0 1 0"/><feColorMatrix values=".65 .7 0 0 0  .65 .7 0 0 0  .65 .7 0 0 0  0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues="0.23 0.23 0.08 0.07 0.07 0.1 0.42 0.45 0.6 0.84 1"/><feFuncG type="table" tableValues="0.75 0.75 0.5 0.4 0.26 0.24 0.13 0.13 0.1 0.09 0.14"/><feFuncB type="table" tableValues="1 1 1 0.95 0.88 0.88 0.84 0.84 0.75 0.59 0.14"/></feComponentTransfer></filter></svg>
+
 <div class="wrap">
  <div class="bar">
   <form id="f" autocomplete="off"><input id="q" type="search" placeholder="Zoek een plaats" aria-label="Plaats zoeken"></form>
@@ -316,7 +314,6 @@ footer{margin-top:26px;font-size:13px}footer details{margin-top:10px}footer summ
      <div class="leg" id="leg"></div><div class="rbadge" id="rbadge" hidden></div></div>
    </div>
    <p class="info" id="radarsrc"></p>
-   <a class="stormlink" href="https://www.noodweer.be/onweerradar/" target="_blank" rel="noopener">Live onweerradar <small>Noodweer Benelux ↗</small></a>
    <p class="matt">Kaart © Esri, HERE, Garmin, OpenStreetMap, Maxar</p>
   </section>
 
@@ -416,7 +413,7 @@ footer{margin-top:26px;font-size:13px}footer details{margin-top:10px}footer summ
   <div><span id="upd"></span> · <button id="openset" class="linkbtn">Instellingen</button></div>
   <details><summary>Bronnen en licenties</summary>
   Verwachtingen: <a href="https://www.knmi.nl">KNMI</a> HARMONIE-AROME, <a href="https://meteofrance.com">Météo-France</a> AROME, <a href="https://www.dwd.de">DWD</a> ICON-D2 en <a href="https://www.ecmwf.int">ECMWF</a>-ensemble via <a href="https://open-meteo.com">Open-Meteo</a> (CC BY 4.0) · Getij: <a href="https://waterinfo.rws.nl">Rijkswaterstaat</a> (Vlissingen) en Open-Meteo Marine · Luchtkwaliteit en pollen: <a href="https://atmosphere.copernicus.eu">Copernicus CAMS</a><br>
-  Metingen en weerbericht: <a href="https://www.buienradar.nl">Buienradar</a> (KNMI-stations) · Dagwaarden: <a href="https://www.knmi.nl">KNMI</a> · Waarschuwingen: KNMI via <a href="https://weerlive.nl">Weerlive</a><br>Radar en neerslagverwachting: <a href="https://dataplatform.knmi.nl">KNMI</a> (CC BY 4.0) · <a href="https://www.buienradar.nl">Buienradar</a> · <a href="https://www.meteo60.fr/radars-meteo-france">Météo-France via Météo60</a> · <a href="https://www.eumetnet.eu">EUMETNET OPERA</a> (CC BY 4.0) · Bliksem: © <a href="https://www.eumetsat.int">EUMETSAT</a> (MTG Lightning Imager) · Kaart © <a href="https://www.esri.com">Esri</a>, HERE, Garmin, © OpenStreetMap<br>
+  Metingen en weerbericht: <a href="https://www.buienradar.nl">Buienradar</a> (KNMI-stations) · Dagwaarden: <a href="https://www.knmi.nl">KNMI</a> · Waarschuwingen: KNMI via <a href="https://weerlive.nl">Weerlive</a><br>Radar en neerslagverwachting: <a href="https://dataplatform.knmi.nl">KNMI</a> (CC BY 4.0) · <a href="https://www.buienradar.nl">Buienradar</a> · <a href="https://www.eumetnet.eu">EUMETNET OPERA</a> (CC BY 4.0) · Bliksem: © <a href="https://www.eumetsat.int">EUMETSAT</a> (MTG Lightning Imager) · Kaart © <a href="https://www.esri.com">Esri</a>, HERE, Garmin, © OpenStreetMap<br>
   </details>
  </footer>
 </div>
@@ -991,7 +988,6 @@ function renderReport(fd){const r=fd?.forecast?.weatherreport,card=$('reportcard
 }
 new ResizeObserver(drawCmp).observe($('cmp'));
 
-
 /* ---------- rain 2h ---------- */
 let rainPts=null,rainRad=false,rainAt=0;
 async function loadRain(){const P=place;let pts=null,src='';
@@ -1029,7 +1025,6 @@ new ResizeObserver(drawRain).observe($('rainsvg'));
 /* ---------- radar ---------- */
 let curR='rv',map=null,marker=null,frames=[],layers=[],idx=0,timer=null;
 const SRC={ br:'Radar van het afgelopen kwartier plus 2 uur verwachting per 5 minuten, via Buienradar. Omgezet naar dezelfde kleuren als de regenradar.',
- fr:'Radarbeelden van Météo-France via Météo60: afgelopen uur per 5 minuten. Alleen Frankrijk en de grensstreek.',
  rv:'Radar van het KNMI, met daarbuiten OPERA: de gezamenlijke radar van de Europese weerdiensten. De naad ligt op de Franse grens. Je ziet het afgelopen uur en daarna de KNMI-verwachting voor 2 uur ("verw."). Buiten het KNMI-gebied rekent de app zelf 1 uur vooruit door de buien door te schuiven in de richting waarin ze trekken. Nieuwe of uitdovende buien ziet hij dan niet.',
  eu:'OPERA, de gezamenlijke radar van de Europese weerdiensten (waaronder Météo-France, DWD en KNMI): het afgelopen uur per 5 minuten. Daarna rekent de app zelf 1 uur vooruit ("verw.") door de buien door te schuiven in de richting waarin ze trekken; nieuwe of uitdovende buien ziet hij dan niet. De radar toont de sterkste echo boven elke plek; lichte regen kan soms verdampen voordat hij de grond haalt.',
  brf:'De gratis KNMI-kaart is even overbelast. Nu: radar plus 2 uur verwachting van Buienradar (KNMI-radar), per 5 minuten.',
@@ -1045,8 +1040,7 @@ const LISRC=' Gele vlekken: bliksem van de afgelopen 15 minuten, gezien door de 
 const LEG=[['#3ABEFF','Licht'],['#147EFF','Matig'],['#1242E0','Flink'],['#6C22D6','Zwaar'],['#D61896','Zeer zwaar'],['#FF2424','Extreem'],['#ffd23f','Bliksem','lt']];
 
 let overlay=null,rmode='rv';
-const FRB=[[39.466594,-9.965],[54.184031,14.561753]];
-/* bereik van de KNMI-radars (Herwijnen en Den Helder); in Frankrijk eerder overstappen op Météo-France */
+/* bereik van de KNMI-radars (Herwijnen en Den Helder); in Frankrijk eerder overstappen op OPERA */
 const knOK=()=>place.lon>=0&&Math.min(dist(place.lat,place.lon,51.837,5.138),dist(place.lat,place.lon,52.953,4.79))<=(inFR()?200:320);
 const cover=()=>knOK()?'kn':'';
 let lastCov=null;
@@ -1070,11 +1064,9 @@ function noImg(m,t){if(m!==rmode)return;stop();mfDraw(null);frames=[];if(overlay
 const RB={obs:''},farKN=()=>Math.min(dist(place.lat,place.lon,51.837,5.138),dist(place.lat,place.lon,52.953,4.79))>450;
 async function loadFrames(){if(rmode==='wd')return;const m=rmode,P=place;frAt=Date.now();let fr,bounds,op,src='Buienradar',alt=0;
  let eu=m==='rv'&&!knOK()&&inEU()?await euLatest():null;if(m!==rmode||P!==place)return;
- if(!eu&&m==='rv'&&!cover()&&!inFR())return noImg(m,inEU()?'Nu geen beeld beschikbaar':'Buiten bereik van de radar');
+ if(!eu&&m==='rv'&&!cover()&&!(inFR()&&!farKN()))return noImg(m,inEU()?'Nu geen beeld beschikbaar':'Buiten bereik van de radar');
  if(m==='br'){const r=await brFrames();if(!r)return noImg(m);fr=r;bounds=BRB;op=.85}
  else if(eu){src='OPERA Europa';fr=euList(eu);bounds=KNB;op=.9;$('radarsrc').textContent=SRC.eu+LISRC}
- else if(m==='rv'&&inFR()&&farKN()){const base=Math.floor((Date.now()-210e3)/3e5)*3e5;src='Météo-France';fr=Array.from({length:13},(_,i)=>({time:base-(12-i)*3e5,src:BLANK,rc:BLANK}));bounds=KNB;op=.9;$('radarsrc').textContent=SRC.rv+LISRC}
- else if(m==='wk'){src='EUMETSAT';fr=await wkFrames().catch(()=>null);if(!fr)return noImg(m);bounds=WKB;op=1}
  else if(m==='rv'&&(fr=await knFrames().catch(()=>null))){bounds=KNB;op=.9;src='KNMI';if(inFR()&&!knOK())fr=fr.filter(f=>!f.fc);$('radarsrc').textContent=SRC.rv+LISRC}
  else if(m==='rv'&&(fr=await brFrames().catch(()=>null))){bounds=BRB;op=.85;alt=1;$('radarsrc').textContent=SRC.brf+LISRC}
  else if(m==='rv'&&inEU()&&(eu=await euLatest())){src='OPERA Europa';alt=1;fr=euList(eu);bounds=KNB;op=.9;$('radarsrc').textContent=SRC.eu+LISRC}
@@ -1120,24 +1112,23 @@ function wkCut(bm,ir,fg,vs,t){const b0=bm||ir,W=b0.width,H=b0.height,c=document.
  g.putImageData(im,0,0);return c}
 let rainO=null;const BLANK='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 function setBase(m){if(!map)return;map.getContainer().dataset.m=m;if(m!=='wk'&&rainO)rainO.setUrl(BLANK);if(m!=='rv')mfDraw(null)}
-/* ---------- Europese radar naast de KNMI-radar: ten zuiden en westen van deze lijn (de Franse grens en het Kanaal) geldt OPERA ----------
-   Reserve: beelden van Météo-France via Météo60. Die mogen niet worden uitgelezen; een kleurfilter zet ze om naar dezelfde schaal */
+/* ---------- Europese radar naast de KNMI-radar: ten zuiden en westen van deze lijn (de Franse grens en het Kanaal) geldt OPERA ---------- */
 const MFL=[[0,54.6],[0,51],[1.6,51],[2.5,51.12],[2.9,50.72],[3.3,50.45],[4.2,49.98],[4.9,50.12],[5.8,49.55],[6.5,49.45],[7.6,49.05],[8.25,48.97],[10.85,48.97],[10.85,55.97]];
 const MF={cv:null,cx:null,im:new Map(),cur:null,all:false,seen:false};
-function mfInit(){const c=MF.cv=document.createElement('canvas');c.style.cssText='position:absolute;left:0;top:0;filter:url(#mfkleur);opacity:.9';map.createPane('mf').appendChild(c);map.getPane('mf').style.cssText+=';z-index:421;pointer-events:none';MF.cx=c.getContext('2d');
+function mfInit(){const c=MF.cv=document.createElement('canvas');c.style.cssText='position:absolute;left:0;top:0;opacity:.9';map.createPane('mf').appendChild(c);map.getPane('mf').style.cssText+=';z-index:421;pointer-events:none';MF.cx=c.getContext('2d');
  map.on('move zoomend resize',()=>mfDraw(MF.cur));map.on('moveend',()=>{if(!MF.seen&&(rmode==='rv'||rmode==='wk')&&frames.length&&euSeen())euFill(frames,rmode)});map.on('zoomstart',()=>{c.style.visibility='hidden'});map.on('zoomend',()=>{c.style.visibility=''})}
 function mfImg(u){let im=MF.im.get(u);if(!im){im=new Image();im.referrerPolicy='no-referrer';im.onload=()=>{im.ok=1;if(MF.cur===u&&frames[idx]?.mf===u)show(idx)};im.onerror=()=>{im.bad=1;for(const o of [overlay,rainO])if(o)o.getElement().style.clipPath=''};im.src=u;MF.im.set(u,im)}return im}
 function mfDraw(u){MF.cur=u;const c=MF.cv;if(!c)return;const s=map.getSize(),d=Math.min(2,devicePixelRatio||1),g=MF.cx;
  if(c.width!==s.x*d||c.height!==s.y*d){c.width=s.x*d;c.height=s.y*d;c.style.width=s.x+'px';c.style.height=s.y+'px'}
  g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,s.x,s.y);L.DomUtil.setPosition(c,map.containerPointToLayerPoint([0,0]));if(!u)return;const im=mfImg(u);if(!im.ok)return;
- const eu=u.startsWith('blob:'),B=eu?EUR:FRB;c.style.filter=eu?'none':'url(#mfkleur)';
+ const B=EUR;
  const P=(la,lo)=>map.latLngToContainerPoint([la,lo]),a=P(B[1][0],B[0][1]),b=P(B[0][0],B[1][1]);
  g.save();if(!MF.all){g.beginPath();[[-13,54.6],...MFL,[17,55.97],[17,38],[-13,38]].forEach(([lo,la],i)=>{const q=P(la,lo);i?g.lineTo(q.x,q.y):g.moveTo(q.x,q.y)});g.closePath();g.clip()}g.drawImage(im,a.x,a.y,b.x-a.x,b.y-a.y);g.restore()}
 // de KNMI-kaart juist aan de andere kant van dezelfde lijn afknippen
 function mfClip(bounds,on,o=overlay){const el=o?.getElement();if(!el)return;if(!on){el.style.clipPath='';return}
  const [x0,y0]=merc(bounds[0][0],bounds[0][1]),[x1,y1]=merc(bounds[1][0],bounds[1][1]);
  el.style.clipPath='polygon('+[...MFL.slice(1),[10.85,57],[-3,57],[-3,51]].map(([lo,la])=>{const [x,y]=merc(la,lo);return ((x-x0)/(x1-x0)*100).toFixed(2)+'% '+((y1-y)/(y1-y0)*100).toFixed(2)+'%'}).join(',')+')'}
-function mfTimes(){const base=Math.floor((Date.now()-210e3)/3e5)*3e5,v=Math.floor(Date.now()/3e5);return t=>{const i=12-Math.round((base-t)/3e5);return i<-1||i>14?null:`https://www.meteo60.fr/radars/carte-mf-${Math.max(0,Math.min(12,i))+1}.png?v=${v}`}}
+
 /* ---------- OPERA: de gezamenlijke radar van de Europese weerdiensten (EUMETNET, CC BY 4.0), elke 5 minuten ----------
    Een GeoTIFF met tegels van 512 px. Alleen de kop en het stuk West-Europa van de 2 km-laag worden opgehaald.
    Projectie: oppervlaktegetrouw (LAEA), middelpunt 55N 10O */
@@ -1206,7 +1197,7 @@ async function euNow(last,k){if(euNw.t!==last){const old=[...euNw.u.values()];eu
 function euSeen(){if(MF.all||!map||MF.seen)return true;const b=map.getBounds();let n=0;for(let i=0;i<5;i++)for(let k=0;k<5;k++){const la=b.getSouth()+(i+.5)/5*(b.getNorth()-b.getSouth()),lo=b.getWest()+(k+.5)/5*(b.getEast()-b.getWest());
   let y=null;for(let q=1;q<MFL.length-2;q++)if(lo>=MFL[q][0]&&lo<=MFL[q+1][0])y=MFL[q][1]+(MFL[q+1][1]-MFL[q][1])*(lo-MFL[q][0])/((MFL[q+1][0]-MFL[q][0])||1);if(lo<0||lo>10.85||y!=null&&la<y)n++}return n>=2}
 async function euFill(fr,m){if(!euSeen()||fr.eu)return;fr.eu=1;MF.seen=true;const last=await euLatest();if(frames!==fr&&frames.length)return;
- if(!last){const u=mfTimes();for(const f of fr)if(!f.fc&&!f.mf){f.mf=u(f.time);if(f.mf)mfImg(f.mf)}euLab(fr,m,'Météo-France');return}
+ if(!last)return;
  euLab(fr,m,'OPERA');const keep=new Set();
  for(const f of [...fr].reverse()){if(f.fc)continue;const t=Math.min(Math.round(f.time/3e5)*3e5,last);if(f.time-t>13*6e4)continue;keep.add(t);if(f.mf&&f.mf===euCache.get(t))continue;
   try{const u=await euFrame(t);if(frames!==fr)return;const im=mfImg(u);if(im.decode)await im.decode().catch(()=>{});f.mf=u;if(frames[idx]===f)show(idx)}catch(e){}}
@@ -1345,7 +1336,7 @@ async function loadLightning(){try{
  if(near){const br=(Math.atan2((near.lon-lo)*Math.cos(la*Math.PI/180),near.lat-la)*180/Math.PI+360)%360,km=Math.round(near.km);
   const BOLT='<svg viewBox="0 0 24 24" class="pulse"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#ffe680" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>';
   const when=new Date(near.t+3e5).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
-  box.innerHTML=`<div class="alert storm">${BOLT}<div><b>${km<=8?'Onweer boven of vlak bij je locatie':`Onweer op ${km} km ten ${['noorden','noordoosten','oosten','zuidoosten','zuiden','zuidwesten','westen','noordwesten'][Math.round(br/45)%8]}`}</b><small>Bliksem gezien tot ${when} door de MTG-weersatelliet${n>3?' · veel ontladingen in de buurt':''}</small><a href="https://www.noodweer.be/onweerradar/" target="_blank" rel="noopener">Bekijk live per inslag ↗</a></div></div>`}
+  box.innerHTML=`<div class="alert storm">${BOLT}<div><b>${km<=8?'Onweer boven of vlak bij je locatie':`Onweer op ${km} km ten ${['noorden','noordoosten','oosten','zuidoosten','zuiden','zuidwesten','westen','noordwesten'][Math.round(br/45)%8]}`}</b><small>Bliksem gezien tot ${when} door de MTG-weersatelliet${n>3?' · veel ontladingen in de buurt':''}</small></div></div>`}
  else box.innerHTML='';
  drawLightningMap();liStale();
 }catch(e){liStale()}}
@@ -1624,7 +1615,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-31c';
+const APPV='2026-12-31d';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
