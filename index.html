@@ -156,6 +156,8 @@ footer a{color:inherit}
 .alert{display:flex;align-items:center;gap:12px;max-width:620px;margin:14px auto 0;padding:12px 16px;border-radius:18px;text-align:left;font-size:14px;line-height:1.35;background:linear-gradient(135deg,rgba(70,140,255,.62),rgba(40,80,200,.5));border:1px solid rgba(170,205,255,.5);box-shadow:0 8px 30px rgba(0,0,0,.25);text-shadow:none;animation:fade .6s ease both;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
 .alert.storm{background:linear-gradient(135deg,rgba(255,176,40,.66),rgba(210,80,20,.55));border-color:rgba(255,215,130,.55)}
 .alert.calm{background:rgba(40,70,130,.45)}
+.alert.storm a{display:inline-block;color:#fff;font-weight:600;padding:8px 0 2px;text-underline-offset:3px}
+.stormlink{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:46px;margin-top:12px;padding:0 16px;border-radius:14px;background:rgba(255,255,255,.09);color:#fff;text-decoration:none;font-weight:600;font-size:15px}.stormlink small{font-weight:500;font-size:13px;color:rgba(255,255,255,.78)}.stormlink:active{background:rgba(255,255,255,.18)}.stormlink:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .alert svg{width:30px;height:30px;flex:none}.alert b{display:block;font-size:16px}.alert small{color:rgba(255,255,255,.85)}
 .alert .pulse{animation:pulse 1.6s ease-in-out infinite;transform-origin:center}
 @keyframes pulse{50%{transform:scale(1.14);opacity:.75}}
@@ -314,6 +316,7 @@ footer{margin-top:26px;font-size:13px}footer details{margin-top:10px}footer summ
      <div class="leg" id="leg"></div><div class="rbadge" id="rbadge" hidden></div></div>
    </div>
    <p class="info" id="radarsrc"></p>
+   <a class="stormlink" href="https://www.noodweer.be/onweerradar/" target="_blank" rel="noopener">Live onweerradar <small>Noodweer Benelux ↗</small></a>
    <p class="matt">Kaart © Esri, HERE, Garmin, OpenStreetMap, Maxar</p>
   </section>
 
@@ -1352,7 +1355,7 @@ async function loadLightning(){try{
  if(near){const br=(Math.atan2((near.lon-lo)*Math.cos(la*Math.PI/180),near.lat-la)*180/Math.PI+360)%360,km=Math.round(near.km);
   const BOLT='<svg viewBox="0 0 24 24" class="pulse"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" fill="#ffe680" stroke="#fff" stroke-width="1.2" stroke-linejoin="round"/></svg>';
   const when=new Date(near.t+3e5).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'});
-  box.innerHTML=`<div class="alert storm">${BOLT}<div><b>${km<=8?'Onweer boven of vlak bij je locatie':`Onweer op ${km} km ten ${['noorden','noordoosten','oosten','zuidoosten','zuiden','zuidwesten','westen','noordwesten'][Math.round(br/45)%8]}`}</b><small>Bliksem gezien tot ${when} door de MTG-weersatelliet${n>3?' · veel ontladingen in de buurt':''}</small></div></div>`}
+  box.innerHTML=`<div class="alert storm">${BOLT}<div><b>${km<=8?'Onweer boven of vlak bij je locatie':`Onweer op ${km} km ten ${['noorden','noordoosten','oosten','zuidoosten','zuiden','zuidwesten','westen','noordwesten'][Math.round(br/45)%8]}`}</b><small>Bliksem gezien tot ${when} door de MTG-weersatelliet${n>3?' · veel ontladingen in de buurt':''}</small><a href="https://www.noodweer.be/onweerradar/" target="_blank" rel="noopener">Bekijk live per inslag ↗</a></div></div>`}
  else box.innerHTML='';
  drawLightningMap();liStale();
 }catch(e){liStale()}}
@@ -1631,7 +1634,7 @@ $('mini').onclick=()=>scrollTo({top:0,behavior:reduce?'auto':'smooth'});
 if('serviceWorker' in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 load();setInterval(()=>{if(!document.hidden)load()},10*60e3);
 /* ---------- zelf bijwerken: vergelijk de versie met die op GitHub en herlaad als er een nieuwe is ---------- */
-const APPV='2026-12-31a';
+const APPV='2026-12-31b';
 async function checkUpdate(){try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/const APPV='([^']+)'/);
  if(m&&m[1]!==APPV){let last=0;try{last=+sessionStorage.getItem('weer-upd')||0}catch(e){}if(Date.now()-last>60e3){try{sessionStorage.setItem('weer-upd',Date.now())}catch(e){}location.replace(location.pathname+'?u='+Date.now())}}}catch(e){}}
 setTimeout(checkUpdate,1500);document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkUpdate()});
